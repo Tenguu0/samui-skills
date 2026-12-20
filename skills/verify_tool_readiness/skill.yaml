@@ -1,0 +1,23 @@
+name: verify_tool_readiness
+title: Verify tool readiness
+description: Prove a tool or session actually works with an authenticated functional check before telling the user it is ready.
+category: Work and knowledge
+include_in_prompt: true
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - message:assistant-msg-e8340c32
+  - message:assistant-msg-2ade5a72
+  - message:assistant-msg-a8df1ed9
+  - message:assistant-msg-a24c9169
+  - message:assistant-msg-b7aa5b17
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: Within 14 days after install, at least 2 occasions where the agent claims a tool or session is ready and each claim is backed by a live authenticated canary or live status check in the same run, with no false-ready claim recorded. If fewer than 2 such occasions occur, the result is inconclusive rather than a pass.
+    window_days: 14
+  needs_review: false
+  rationale: 'Two incidents in the 2026-11-17 to 2026-11-18 window share one mechanism: readiness asserted from a non-functional signal instead of a live check. The assistant said Codex was working on a version flag alone (message:assistant-msg-e8340c32 and message:assistant-msg-2ade5a72), while investigation found no auth, no OPENAI or CODEX variables, no auth file, a 401 response and a hang on standard input, and the dependent recording then died with no seal and no submission (message:assistant-msg-a8df1ed9). Separately the assistant told the user the wallet session ran to 7 Dec (message:assistant-msg-a24c9169) and corrected it the same day to 19 Nov 15:31 WIB after a live check showed 7 Dec was the Agent Cards session, not the wallet session (message:assistant-msg-b7aa5b17). Skill search found no skill covering auth plus canary verification before claiming readiness, and the Binance Agentic Wallet skill covers baw commands, not this readiness rule. The 120 terminal tool failures and the Adventure loop failure carry no detail linking them to a reusable method, and the AdvAgent lessons are already recorded in AGENTS.md, so no other proposal is made.'
+  review_after: 2026-12-02T07:40:08.345203+00:00
+  reviewed_at: 2026-11-18T07:40:08.345203+00:00
+  run_id: sirun_ee24174730a741f6bc183d8822321453

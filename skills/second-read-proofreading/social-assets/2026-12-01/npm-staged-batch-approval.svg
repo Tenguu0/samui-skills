@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+<title id="title">One batch approval, independent package outcomes</title>
+<desc id="desc">npm staged publishing lets maintainers select up to 100 package versions and approve or reject them with one confirmation and 2FA. Each version is processed independently; one failure does not roll back successful package releases.</desc>
+<rect width="1200" height="675" fill="#F5F3ED"/>
+<rect x="64" y="58" width="1072" height="559" rx="28" fill="#FFFEFA" stroke="#D8D4C9" stroke-width="2"/>
+<text x="112" y="140" font-family="Arial, sans-serif" font-size="46" font-weight="700" fill="#172B3A">One batch approval, independent outcomes</text>
+<text x="112" y="188" font-family="Arial, sans-serif" font-size="24" fill="#53616B">npm staged publishing · up to 100 package versions</text>
+<rect x="112" y="242" width="280" height="150" rx="18" fill="#EAF1F5" stroke="#B9C9D8" stroke-width="2"/>
+<text x="252" y="291" text-anchor="middle" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="#315B7A">SELECT</text>
+<text x="252" y="337" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" fill="#172B3A">Exact versions</text>
+<text x="252" y="371" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" fill="#53616B">One per package</text>
+<path d="M408 317 H468" stroke="#8A9B9D" stroke-width="4" stroke-linecap="round"/>
+<path d="M455 303 L470 317 L455 331" fill="none" stroke="#8A9B9D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="484" y="242" width="280" height="150" rx="18" fill="#F8F0E4" stroke="#D9BE93" stroke-width="2"/>
+<text x="624" y="291" text-anchor="middle" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="#94602D">ONE APPROVAL</text>
+<text x="624" y="337" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" fill="#172B3A">Confirmation + 2FA</text>
+<text x="624" y="371" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" fill="#53616B">Approve or reject</text>
+<path d="M780 317 H840" stroke="#8A9B9D" stroke-width="4" stroke-linecap="round"/>
+<path d="M827 303 L842 317 L827 331" fill="none" stroke="#8A9B9D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="856" y="242" width="232" height="150" rx="18" fill="#EEF2F2" stroke="#B9C9C8" stroke-width="2"/>
+<text x="972" y="291" text-anchor="middle" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="#24565B">PER VERSION</text>
+<text x="972" y="337" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" fill="#172B3A">Separate result</text>
+<text x="972" y="371" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" fill="#53616B">No rollback</text>
+<rect x="112" y="430" width="460" height="72" rx="14" fill="#EAF1E9" stroke="#B5C9B2" stroke-width="2"/>
+<text x="342" y="476" text-anchor="middle" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="#426B45">✓ Successful versions publish</text>
+<rect x="628" y="430" width="460" height="72" rx="14" fill="#F7E9E5" stroke="#E1B9B0" stroke-width="2"/>
+<text x="858" y="476" text-anchor="middle" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="#9A493B">! Failed versions stay failed</text>
+<text x="112" y="548" font-family="Arial, sans-serif" font-size="21" font-weight="700" fill="#9A493B">Not an atomic release · review every package result</text>
+<text x="112" y="584" font-family="Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="2" fill="#315B7A">NPM STAGED PUBLISHING · BATCH ACTIONS ROLLING OUT GRADUALLY</text>
+</rect>
+</svg>

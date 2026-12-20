@@ -1,0 +1,14 @@
+interface:
+  display_name: Nivela
+  short_description: Áudio para vídeo, QC e automação headless
+  default_prompt: Use $audio-mixing-mastering-video para analisar, corrigir e validar
+    o áudio do meu vídeo em um fluxo headless.
+  icon_small: docs/marca/icone.svg
+  icon_large: docs/marca/icone.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

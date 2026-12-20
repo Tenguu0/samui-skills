@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+<title id="title">Article 50 has a narrow transition deadline</title>
+<desc id="desc">Article 50 applies from 2 August 2026. On 2 December 2026, the limited grace period ends only for Article 50(2) machine-readable marking and detection for AI systems placed on the market before 2 August. Content generated before 2 August does not need retroactive labelling.</desc>
+<rect width="1200" height="675" fill="#F5F3ED"/>
+<rect x="64" y="58" width="1072" height="559" rx="28" fill="#FFFEFA" stroke="#D8D4C9" stroke-width="2"/>
+<text x="112" y="140" font-family="Arial, sans-serif" font-size="47" font-weight="700" fill="#172B3A">Article 50 has a narrow transition deadline</text>
+<text x="112" y="190" font-family="Arial, sans-serif" font-size="24" fill="#53616B">2 December 2026 is not a new start date for every transparency duty.</text>
+<line x1="220" y1="344" x2="980" y2="344" stroke="#AAB4B5" stroke-width="7" stroke-linecap="round"/>
+<circle cx="278" cy="344" r="18" fill="#315B7A"/>
+<circle cx="922" cy="344" r="18" fill="#94602D"/>
+<text x="278" y="286" text-anchor="middle" font-family="Arial, sans-serif" font-size="33" font-weight="700" fill="#315B7A">2 AUG</text>
+<text x="278" y="399" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#172B3A">Article 50 applies</text>
+<text x="922" y="286" text-anchor="middle" font-family="Arial, sans-serif" font-size="33" font-weight="700" fill="#94602D">2 DEC</text>
+<text x="922" y="399" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" fill="#172B3A">Limited grace ends</text>
+<rect x="112" y="454" width="976" height="68" rx="14" fill="#F8F0E4" stroke="#D9BE93" stroke-width="2"/>
+<text x="600" y="482" text-anchor="middle" font-family="Arial, sans-serif" font-size="21" font-weight="700" fill="#94602D">Only systems placed on market before 2 Aug · Article 50(2)</text>
+<text x="600" y="508" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#53616B">Machine-readable marking/detection; no retroactive labels for older outputs.</text>
+<text x="112" y="580" font-family="Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="2" fill="#315B7A">EUROPEAN COMMISSION · ARTICLE 50 FAQ</text>
+</rect>
+</svg>

@@ -1,0 +1,5 @@
+name: "claude-animation-base"
+title: "Animasi Kartun Lukis Tangan dengan Claude Animation Base"
+description: "Buat video kartun gaya lukis tangan dari kode p5.js dan p5.brush dengan karakter Clawd, dari storyboard sampai render MP4."
+category: "Work and knowledge"
+include_in_prompt: false

@@ -1,0 +1,5 @@
+name: "clip-transcript"
+title: "Transkripsi dan Diarization Klip Video"
+description: "Ubah ucapan di video menjadi transkrip SRT bertimestamp plus label pembicara untuk mencari momen klip."
+category: "Work and knowledge"
+include_in_prompt: false

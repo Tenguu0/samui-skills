@@ -1,0 +1,104 @@
+{
+  "identity": {
+    "name": "My Channel",
+    "handle": "mychannel",
+    "avatar": null,
+    "company": null,
+    "promise": "Practical AI, tested on real work.",
+    "audience": "people who use AI at work and want more out of it",
+    "pillars": ["How it works", "How to use it", "Where it breaks", "Hacks"],
+    "language": "en",
+    "languages": ["en"]
+  },
+  "look": {
+    "preset": "clean",
+    "colors": {
+      "ground": "#f4f4f6",
+      "main": "#2457d6",
+      "second": "#14171f",
+      "accent": "#f5a524"
+    },
+    "fonts": {
+      "display": "Fraunces",
+      "body": "Inter"
+    },
+    "fontFiles": {},
+    "texture": "dots",
+    "logo": null,
+    "mascot": "ghost",
+    "imageStyle": null,
+    "imageMode": null
+  },
+  "video": {
+    "minutes": 15,
+    "pace": 3,
+    "clickbait": 3,
+    "titles": "default",
+    "voice": "af_heart",
+    "animate": "auto",
+    "illustrations": false,
+    "mode": "slides"
+  },
+  "script": {
+    "hooks": ["result", "failure", "claim"],
+    "summary": "checklist"
+  },
+  "paths": {
+    "workspace": "./videos",
+    "topics": "./youtube-topics.csv",
+    "kit": "./channel",
+    "channel": "./channel/channel.md"
+  },
+  "models": {
+    "image": "gpt-image-2.5-sunburst",
+    "speech": "gpt-4o-mini-tts",
+    "elevenlabs": "eleven_v4"
+  },
+  "profiles": {
+    "weekly-explainer": {
+      "level": 2,
+      "minutes": 10,
+      "language": "en",
+      "preset": "clean",
+      "pace": 3,
+      "voice": "af_heart",
+      "animate": "auto",
+      "illustrations": false,
+      "autonomy": "checkpoints"
+    }
+  },
+  "playlists": {
+    "weekly": {
+      "id": "PLxxxxxxxxxxxxxxxx",
+      "title": "This week in AI",
+      "profiles": ["weekly-explainer"],
+      "note": "the weekly episode; never the Shorts"
+    }
+  },
+  "publish": {
+    "spacing": {
+      "youtube": { "minGap": "20h", "maxPerDay": 1 },
+      "tiktok": { "minGap": "8h", "maxPerDay": 2 },
+      "instagram": { "minGap": "20h", "maxPerDay": 1 }
+    }
+  },
+  "review": {
+    "minAgeDays": 7,
+    "windowDays": 365,
+    "maxDaily": 50,
+    "maxCredits": 25
+  },
+  "credit": true,
+  "integrations": {
+    "zentesimal": false
+  },
+  "screens": {
+    "redact": [
+      {
+        "host": "app.example.com",
+        "selector": ".account-name",
+        "text": "Demo Account"
+      }
+    ]
+  }
+}

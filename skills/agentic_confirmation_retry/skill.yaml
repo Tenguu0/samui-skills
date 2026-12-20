@@ -1,0 +1,23 @@
+name: agentic_confirmation_retry
+title: Binance Agentic confirmation retry
+description: Retry a Binance Agentic Wallet confirmation that never arrives without creating a duplicate order or a duplicate approval.
+category: Finance
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: retired
+  evidence_handles:
+  - '26111200002036048593'
+  - '26111200002036099477'
+  - '26111300002037565905'
+  - '351716'
+  - '351803'
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: Within 14 days after install, at least 2 free mint candidates are presented or minted through the merged skill with live on-chain activity, Treasury or liquidity status, and social recency plus engagement named, no candidate is presented with a site claim contradicting the chain or a zero Treasury unflagged, and any Binance Agentic confirmation that produces no prompt is retried only after expiry and on-chain verification with no second live order and no double mint or approval. If fewer than 2 candidates occur and no confirmation failure occurs, the result is inconclusive rather than a pass.
+    window_days: 14
+  needs_review: false
+  rationale: Retirement half of the same consolidation. agentic_confirmation_retry is superseded by the merged free_mint_eligibility_gate in this batch, which carries every one of its instructions under Recover a missing Agentic confirmation. Its measurement window passed on 2026-11-27, so retiring it now does not interrupt a live measurement, and keeping it active would leave two learned skills teaching overlapping halves of the same mint workflow.
+  review_after: 2026-12-27T07:33:40.926156+00:00
+  reviewed_at: 2026-12-13T07:33:40.926156+00:00
+  run_id: sirun_739e07197ffe4768bf2f7ec2cd846376

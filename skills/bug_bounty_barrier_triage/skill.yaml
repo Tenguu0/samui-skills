@@ -1,0 +1,24 @@
+name: bug_bounty_barrier_triage
+title: Bug bounty barrier triage
+description: Check a bug bounty program's submission fee, deposit, reputation, KYC and account requirements before auditing it, so audit effort goes only to programs the user can actually submit to.
+category: Work and knowledge
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - ~/workspace/bugbounty-lab/exactly/audit-report-2026-11-23.md
+  - ~/workspace/bugbounty-lab/triage-pt4-2026-11-23.md
+  - ~/workspace/bugbounty-lab/hastra/audit-report-2026-11-23.md
+  - ~/workspace/bugbounty-lab/redstone/audit-report-2026-11-23.md
+  - ~/workspace/bugbounty-lab/noir-wallet/audit-report-2026-11-23.md
+  - ~/workspace/bugbounty-lab/whitechain/audit-report-2026-11-23.md
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: Within 30 days after install, at least 3 bug bounty programs are triaged with the fee, deposit, reputation, KYC and account check recorded before audit work starts, and no audited program is later blocked by a barrier that was visible on its live program page at triage. If fewer than 3 programs are triaged, the result is inconclusive rather than a pass.
+    window_days: 30
+  needs_review: false
+  rationale: In the 2026-11-23 window, submission barriers were discovered after audit work, not at triage. Exactly was audited to a submittable HIGH finding, H-1, then blocked by a $50 Cantina deposit found at about 13:17 WIB, and the finding was held. The same pattern recurred with Hastra at $10 per report, RedStone at $10 plus 150 reputation, Noir Wallet at $5 plus 50 reputation, Whitechain at 150 reputation, and Cosmos at $75 per report. Skill search found no triage skill covering this check, the claude-bughunter file is a pointer only with no triage method, and ignite-web-pentest is a web attack-class checklist only. The new skill moves the fee, deposit, reputation, KYC, account and payout check to before any audit work, so effort goes first to programs the user can actually submit to. No consolidation is proposed because only 5 learned skills are active, below the 10-skill threshold, and the make.fun submission skill is still inside its measurement window, so its finding is not re-proposed.
+  review_after: 2026-12-23T07:33:40.779400+00:00
+  reviewed_at: 2026-11-23T07:33:40.779400+00:00
+  run_id: sirun_963309f7a90a4068ac6cb8aed364368d

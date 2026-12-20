@@ -1,0 +1,5 @@
+name: "remotion-video"
+title: "Remotion Video"
+description: "Buat video dasar dengan Remotion dan React, dari setup project dan komposisi sampai render dan review rasa."
+category: "Work and knowledge"
+include_in_prompt: false

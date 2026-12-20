@@ -1,0 +1,28 @@
+name: r18_pack_qc_mosaic_handoff
+title: R18 pack QC and mosaic handoff
+description: Build and publish a daily R18 CG pack with a reference guard, anatomy QC and a user only mosaic handoff for BOOTH.
+category: Creation
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - assistant:01a25174
+  - assistant:01a25304
+  - assistant:01a25356
+  - assistant:01a25359
+  - user:7f495607
+  - user:51aabc05
+  - assistant:01a2534c-d519
+  - assistant:01a2535a-b753
+  - user:b1ed68ef
+  - assistant:01a25133
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: Within 14 days after install, at least 1 R18 pack is built with the Smart Reference visibly attached before any paid generation, bad anatomy images removed, and the BOOTH ZIP built only from user supplied mosaic files, with no BOOTH listing published from a self made mosaic. If no R18 pack is built, the result is inconclusive rather than a pass.
+    window_days: 14
+  needs_review: false
+  rationale: 'The window showed three linked failures with verified fixes: a wrong PixAI reference image was attached and a stop guard was added, a bad anatomy image was kept until the user rejected it and ordered QC deletions, and a self made BOOTH mosaic was insufficient and led to a guideline ban followed by a user only mosaic order. No existing skill covers the reference guard, anatomy QC or mosaic handoff, so a new managed skill codifies them together.'
+  review_after: 2026-12-22T07:38:39.761287+00:00
+  reviewed_at: 2026-12-08T07:38:39.761287+00:00
+  run_id: sirun_506ccdee1b6d4eff811809b34f89b41c

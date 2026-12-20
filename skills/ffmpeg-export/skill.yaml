@@ -1,0 +1,5 @@
+name: "ffmpeg-export"
+title: "FFmpeg Export"
+description: "Export dan konversi video dan audio dengan FFmpeg saat the user butuh transcode, resize, potong, atau ubah format file media."
+category: "Work and knowledge"
+include_in_prompt: false

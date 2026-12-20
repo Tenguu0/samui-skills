@@ -1,0 +1,25 @@
+name: dashboard_sync_verification
+title: Dashboard sync verification
+description: Verify the collection dashboard against its source data before announcing an update.
+category: Personal planning
+include_in_prompt: true
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - message:assistant-msg-2f8d74c2
+  - message:assistant-msg-63e01416
+  - message:assistant-msg-d2801991
+  - message:assistant-msg-f6876627
+  - message:assistant-msg-3e0e13eb
+  - message:assistant-msg-c267890b
+  - message:781bbb1d-46d2-4ba6-ab4a-73050ff3cb4b
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: Within 14 days after install, at least 3 dashboard updates are announced and none of them needs a later correction to a displayed figure. If fewer than 3 updates occur, the result is inconclusive rather than a pass.
+    window_days: 14
+  needs_review: false
+  rationale: 'On 2026-11-13 the collection dashboard needed at least 4 corrections after updates were already announced: 45 NFTs shown instead of 51 with $ADV not changed to 98 (message:assistant-msg-2f8d74c2), hero XP shown as 6.290 when the run had reached 6.340 (message:assistant-msg-63e01416), $LOOT claimable changed to about 23.0026 while the on-chain verified figure was about 28.69 (message:assistant-msg-d2801991, corrected in message:assistant-msg-f6876627), and hero XP again stale at 6.340 when the run had reached 6.380 (message:assistant-msg-3e0e13eb, fixed in message:assistant-msg-c267890b). Two distinct causes recur: a stale snapshot race where the builder snapshotted before a concurrent run update landed, and outright wrong figures copied into the build. The user order to always update the dashboard (message:781bbb1d-46d2-4ba6-ab4a-73050ff3cb4b) makes this a recurring task, so the fix is a reusable verify-before-announce method: write source data first, wait for in-flight runs, build only from the source file, and re-read the built dashboard and compare every figure before announcing. Overlap was checked: muse.skill_search found no dashboard skill, and trading-lab-discipline (read at /home/hatch/workspace/custom-skills/trading-lab-discipline/SKILL.md) only says every number needs a source and timestamp when judging an opportunity, with no build-then-reread step, and it is an unmanaged loose file with no skill.yaml, so it cannot be updated by this loop and does not cover this method. Nothing else is proposed: the AMNT Day 4 schedule slip was a single incident fixed the same day with a reminder already set, the deterministic memory and shopping rollup candidates were already rejected by the prior audit as objective-loop internals, and the 120 terminal tool failures carry no detail linking them to a reusable method.'
+  review_after: 2026-11-28T07:33:40.271098+00:00
+  reviewed_at: 2026-11-14T07:33:40.271098+00:00
+  run_id: sirun_5b8636f81b05459fae15df939424eeb0

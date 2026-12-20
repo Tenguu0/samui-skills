@@ -1,0 +1,25 @@
+name: makefun_bounty_submission
+title: Make.fun bounty submission
+description: Submit a free make.fun bounty without a wasted kit check or branding rejection by spawning the builder after the window opens and checking the repo before submit.
+category: Creation
+include_in_prompt: true
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - user:c09fc7f1
+  - user:bbb158b0
+  - assistant:01a2536c
+  - assistant:44578a0a
+  - assistant:4e48c8d6
+  - assistant:b9504e7c
+  - assistant:4af72b17
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: Within 14 days after install, at least 2 new make.fun bounties are fee checked through the API or competition.yaml before any report or build, every non-zero fee bounty is skipped silently, and no fee bounty is reported or built as free. If fewer than 2 bounties are checked, the result is inconclusive rather than a pass.
+    window_days: 14
+  needs_review: false
+  rationale: 'Repeated fee misreporting in the window: Solana and 2-SAT were reported free then found to charge 0.46 and 1.06, three more bounties were then API checked and found to charge 0.55, 0.40 and 0.40, and Palindrome Sprint was reported free then found to charge 0.35. The user ordered silent skipping of fee bounties. The existing skill allowed fee bounties with user approval by name and had no API fee check before reporting or building, so the update adds the API or competition.yaml check and the silent skip rule.'
+  review_after: 2026-12-22T07:38:39.761287+00:00
+  reviewed_at: 2026-12-08T07:38:39.761287+00:00
+  run_id: sirun_506ccdee1b6d4eff811809b34f89b41c

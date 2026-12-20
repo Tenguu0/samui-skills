@@ -1,0 +1,5 @@
+name: "clip-tracking"
+title: "Pelacakan Wajah dan Objek untuk Klip Video"
+description: "Lacak wajah atau objek antarframe lalu buat crop vertikal 1080x1920 yang mengikuti target untuk klip Instagram."
+category: "Work and knowledge"
+include_in_prompt: false

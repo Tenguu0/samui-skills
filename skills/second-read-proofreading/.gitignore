@@ -1,0 +1,6 @@
+# Release zips, built by .github/package.sh
+dist/
+
+__pycache__/
+*.pyc
+.DS_Store

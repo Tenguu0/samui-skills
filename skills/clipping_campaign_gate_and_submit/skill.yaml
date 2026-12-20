@@ -1,0 +1,25 @@
+name: clipping_campaign_gate_and_submit
+title: Clipping Campaign Gate and Submit
+description: Verify a clipping campaign brief against the actual accounts before joining or cutting, then post and submit each clip inside its window.
+category: Media
+include_in_prompt: true
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - message:assistant-msg-d054e763-e01a-816b-e20c-0f9421023161
+  - message:90064409-e1d3-43d3-8cb5-c4fbf939121e
+  - assistant-msg-94746635
+  - assistant-msg-e9c55c81
+  - assistant-msg-491de234
+  - assistant-msg-46b7da8a
+  - assistant-msg-aaca8e16
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: Within 14 days, at least 4 clipping campaigns have their official brief checked against the actual accounts before joining, downloading, or cutting, with zero clips cut or posted for a campaign whose brief gates fail, zero submissions missed because a post to submit window elapsed during batching, and zero posts published with unintended silent placeholder audio. Fewer than 4 campaigns makes the result inconclusive rather than a pass.
+    window_days: 14
+  needs_review: false
+  rationale: The window repeatedly showed campaign cards hiding decisive brief gates. Ella Langley was first presented without its majority Tier 1 audience, English only, 2000 view and location analytics requirements, then corrected in message:assistant-msg-d054e763-e01a-816b-e20c-0f9421023161 and skipped by the user in message:90064409-e1d3-43d3-8cb5-c4fbf939121e. Brief first checks then caught Winning Friends at 70 percent Tier 1 (assistant-msg-94746635), 2nd Opinion at 60 percent Tier 1 (assistant-msg-e9c55c81), a Freecash geography split (assistant-msg-491de234), and ZURU geography plus follower gates (assistant-msg-46b7da8a). Separately, assistant-msg-aaca8e16 showed silent placeholder audio in TikTok editor previews and a VALORANT submission rejected after its 30 minute window elapsed during fixes, forcing delete, repost, and resubmit. Skill search found clip production skills and general social publishing, and reading social_publishing, gta6_clip_studio, and clip_tracking confirmed none verifies campaign brief eligibility against the accounts, sequences post then immediate submit per clip, or checks placeholder audio before posting. This skill adds that missing gate without replacing the production or publishing skills.
+  review_after: 2026-12-26T07:37:49.780346+00:00
+  reviewed_at: 2026-12-12T07:37:49.780346+00:00
+  run_id: sirun_d83b8c74ff0b4414a92df71e820dc1d1

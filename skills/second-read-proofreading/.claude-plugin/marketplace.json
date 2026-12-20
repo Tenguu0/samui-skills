@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "second-read",
+  "description": "Second Read: a second read for your writing before you publish it.",
+  "owner": {
+    "name": "Christoforos Kapsalis",
+    "url": "https://c-kapsalis.github.io/"
+  },
+  "plugins": [
+    {
+      "name": "second-read",
+      "description": "Proposes source-anchored edits in reading order and exports the revision you approve. Invents no facts.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}

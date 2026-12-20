@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+chatterbox-tts-output/
+*.wav
+*.mp3
+*.ogg

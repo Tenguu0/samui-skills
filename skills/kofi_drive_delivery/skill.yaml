@@ -1,0 +1,24 @@
+name: kofi_drive_delivery
+title: Ko-fi Drive delivery for digital packs
+description: Publish Ko-fi digital packs through a Drive link when browser ZIP upload fails, and verify each product is live.
+category: Shopping
+include_in_prompt: false
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - message:assistant-msg-bcd01ce2
+  - message:assistant-msg-764b9d24
+  - message:assistant-msg-01a24e8a
+  - message:assistant-msg-764ee777
+  - ~/workspace/etsy/kofi-upload-manifest-2026-12-07.md
+  - /opt/hatch/connectors/google_drive/CONNECTOR.md
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: Within 14 days after install, at least 1 Ko-fi batch of 5 or more products is published via Deliver from your own link with Drive links verified public before publish and live listing verified after publish, with no more than one failed ZIP attach attempt per product before switching routes. If no Ko-fi batch is published, the result is inconclusive rather than a pass.
+    window_days: 14
+  needs_review: false
+  rationale: Ko-fi ZIP upload through the device browser failed 5 ways on the Batch 11 Panda draft and the cloud browser was blocked by Cloudflare, while Deliver from your own link with Drive files succeeded for Batch 11 10 of 10 and Batch 12 plus 13 20 of 20, bringing the store to 112 live products at 5 dollars each with URLs recorded in the manifest. Skill search found no skill covering Ko-fi upload or Drive delivery, and connector search found no Ko-fi connector, so the workaround was re-derived across batches. This skill codifies the switch after one failed attach, the public-link verification before publish, and the live-listing verification after publish, and it requires telling the user that buyers receive the Drive link rather than a Ko-fi server file. The sharing step now includes the tell-and-wait approval required by the Google Drive connector Share rule before making files public, and the direct connector link was removed to avoid a one-way reciprocal link mismatch with the system connector doc.
+  review_after: 2026-12-21T07:33:40.840860+00:00
+  reviewed_at: 2026-12-07T07:33:40.840860+00:00
+  run_id: sirun_7db3e99df7974600a1892808f5b64417

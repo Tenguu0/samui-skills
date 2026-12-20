@@ -1,0 +1,5088 @@
+<!doctype html>
+<!--
+  Video slide, 1920×1080 (or 1080×1920 for a Short: html.vertical). render-video.mjs fills the placeholders (fonts, logo) and calls
+  window.show(slide, chrome) once per slide, then screenshots the page.
+  slide:  one `> SLIDE {…}` cue from script.md (layouts: statement, points, number, table, doc, fields,
+          chat, image, screen, mock, point, word, quote, chapter, subscribe, end), plus `_src` (an image as a data URL),
+          `_scr` (a captured screen: size, source, states with their pictures and target boxes; screens.js) and
+          `_frame` (subscribe: 0 resting, 1 cursor on the pill, 2 subscribed).
+  chrome: { label, progress (0..1), name (wordmark), mascot (scene default cast), brand (false = no logo, wordmark or progress bar), theme ({ground, main,
+          second, accent, texture: dots|grain|none}), fonts ({display, body} CSS stacks), channel ({name,
+          handle, avatar}) }. Label/brand/progress are drawn on every slide except chapter/end.
+  window.check() returns overflow problems; the renderer exits 2 on them.
+  window.anim(slide, {speed, fps}) (optional, after show) builds paused entrance animations for the slide on
+  screen, plus an idle loop for scenes, and returns {intro, loop} in seconds; window.seek(t) poses every
+  animation at t so the renderer can screenshot frame by frame. The last intro frame equals the still slide.
+-->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      /*FONTS*/
+      * {
+        box-sizing: border-box;
+      }
+      /* the frame: 1920×1080, or 1080×1920 for a Short (render-video.mjs --vertical adds html.vertical) */
+      :root {
+        --W: 1920px;
+        --H: 1080px;
+      }
+      :root.vertical {
+        --W: 1080px;
+        --H: 1920px;
+      }
+      html,
+      body {
+        margin: 0;
+        width: var(--W);
+        height: var(--H);
+        overflow: hidden;
+      }
+      #stage {
+        --ground: #f1eefb;
+        --main: #22578b;
+        --second: #1a2347;
+        --accent: #eaa73d;
+        --display: 'Fraunces', Georgia, serif;
+        --body: 'Inter', system-ui, sans-serif;
+        --bad: #d9363e;
+        --good: #23875a;
+        /* the slide background: the ground tinted toward main, unless the theme sets `paper` */
+        --paper: var(--paper-set, color-mix(in srgb, var(--ground) 90%, var(--main)));
+        --card: #fff;
+        --hair: var(--hair-set, color-mix(in srgb, var(--ground) 62%, var(--main)));
+        --dot: color-mix(in srgb, var(--main) 13%, transparent);
+        --muted: color-mix(in srgb, var(--second) 62%, var(--ground));
+        --ink: var(--second);
+        --hl: color-mix(in srgb, var(--accent) 70%, transparent);
+        position: relative;
+        width: var(--W);
+        height: var(--H);
+        overflow: hidden;
+        color: var(--ink);
+        background: var(--paper);
+        background-image: radial-gradient(var(--dot) 2.4px, transparent 2.8px);
+        background-size: 52px 52px;
+        font-family: var(--body);
+      }
+      #stage.notex {
+        background-image: none;
+      }
+      /* story texture: film grain + vignette, drawn over everything */
+      #stage.grain {
+        background-image: none;
+      }
+      #stage.grain::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(
+            ellipse at center,
+            transparent 55%,
+            color-mix(in srgb, var(--second) 22%, transparent) 100%
+          ),
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        mix-blend-mode: overlay;
+        opacity: 0.55;
+        z-index: 5;
+      }
+      #stage.nobrand .label {
+        font-size: 22px;
+        color: var(--muted);
+      }
+      #stage.nobrand .label::before {
+        width: 28px;
+        height: 3px;
+      }
+      #stage.dark {
+        --paper: var(--second);
+        --card: color-mix(in srgb, var(--second) 84%, var(--ground));
+        --hair: color-mix(in srgb, var(--second) 58%, var(--ground));
+        --dot: color-mix(in srgb, var(--ground) 7%, transparent);
+        --muted: color-mix(in srgb, var(--ground) 66%, var(--second));
+        --ink: var(--ground);
+        background-color: var(--second);
+      }
+      /* paint texture: an MS Paint-style hand-drawn look. White canvas, hand lettering everywhere (except
+         YouTube's own UI), wobbly ink borders drawn by a ::before with the #wobble filter (so text stays
+         crisp), a yellow marker highlight, and doodles. Theme key `marker` sets the highlighter colour. */
+      #stage.paint {
+        --paper: var(--ground);
+        --card: var(--ground);
+        --hair: var(--second);
+        --muted: color-mix(in srgb, var(--second) 72%, var(--ground));
+        --hl: var(--marker, #fff200);
+        background-image: none;
+      }
+      #stage.paint *:not(.yt, .yt *) {
+        font-family: var(--body) !important;
+        letter-spacing: 0 !important;
+      }
+      #stage.paint .h,
+      #stage.paint .h *,
+      #stage.paint .bignum,
+      #stage.paint .bignum *,
+      #stage.paint .num {
+        font-family: var(--display) !important;
+        font-weight: 400 !important;
+      }
+      #stage.paint .label,
+      #stage.paint .eyebrow,
+      #stage.paint th,
+      #stage.paint .field .k {
+        text-transform: none;
+        font-size: 1.15em;
+      }
+      #stage.paint .card {
+        position: relative;
+        border-color: transparent !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        background: transparent;
+      }
+      #stage.paint .card::before {
+        content: '';
+        position: absolute;
+        inset: -4px;
+        border: 7px solid var(--second);
+        border-radius: 22px 34px 18px 40px / 30px 18px 36px 20px;
+        background: var(--card-fill, transparent);
+        filter: url(#wobble-soft);
+        z-index: -1;
+        pointer-events: none;
+      }
+      #stage.paint .card {
+        z-index: 0;
+      }
+      #stage.paint .hl {
+        background-image: linear-gradient(var(--hl), var(--hl));
+        background-position: 0 0;
+        background-size: 100% 100%;
+        border-radius: 6px 14px 8px 16px;
+        padding: 0 0.12em;
+      }
+      #stage.paint .num {
+        border-radius: 46% 54% 50% 50% / 50% 46% 54% 50%;
+        background: var(--main);
+      }
+      #stage.paint.dark {
+        --card: var(--second);
+        --hair: var(--ground);
+      }
+      #stage.paint.dark .card::before {
+        border-color: var(--ground);
+      }
+      /* the marker is a solid light fill: on dark slides (and dark scenes) keep the highlighted words in
+         dark ink, or they turn white on yellow */
+      #stage.paint.dark .hl,
+      #stage.paint.dark .hl * {
+        color: var(--second);
+      }
+      /* doodles outside the paint look: the Paint colours become the theme's (assets/doodles.js reads --dz-*) */
+      #stage:not(.paint) {
+        --dz-ink: var(--second);
+        --dz-white: color-mix(in srgb, var(--ground) 30%, #fff);
+        --dz-yellow: var(--accent);
+        --dz-orange: color-mix(in srgb, var(--accent) 75%, var(--second));
+        --dz-red: color-mix(in srgb, #c0392b 75%, var(--ground));
+        --dz-green: color-mix(in srgb, var(--main) 55%, var(--accent));
+        --dz-blue: var(--main);
+        --dz-indigo: var(--main);
+        --dz-purple: color-mix(in srgb, var(--main) 70%, var(--second));
+        --dz-pink: color-mix(in srgb, var(--accent) 35%, var(--ground));
+        --dz-gray: color-mix(in srgb, var(--second) 22%, var(--ground));
+        --dz-brown: color-mix(in srgb, var(--accent) 60%, var(--second));
+      }
+      /* doodle: one hand-drawn picture (from the library in this file) with an optional line beside it */
+      .doodle-row {
+        display: flex;
+        align-items: center;
+        gap: 70px;
+        min-height: 0;
+      }
+      .doodle-row svg.doodle {
+        flex: none;
+        width: 760px;
+        height: 570px;
+        filter: url(#wobble);
+        overflow: visible;
+      }
+      .doodle-row.solo {
+        justify-content: center;
+      }
+      .doodle-row.solo svg.doodle {
+        width: 1000px;
+        height: 700px;
+      }
+      .doodle-row .side {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 30px;
+      }
+      .doodle-cap {
+        font-size: 40px;
+        color: var(--muted);
+        text-align: center;
+      }
+      /* chrome */
+      .label {
+        position: absolute;
+        left: 120px;
+        top: 64px;
+        font-family: 'JetBrainsMono', ui-monospace, monospace;
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--main);
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      #stage.dark .label {
+        color: var(--accent);
+      }
+      .label::before {
+        content: '';
+        width: 44px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      .brand {
+        position: absolute;
+        right: 120px;
+        top: 52px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-family: var(--display);
+        font-weight: 700;
+        font-size: 30px;
+      }
+      .brand img {
+        width: 52px;
+        height: 52px;
+        border-radius: 12px;
+      }
+      .progress {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        height: 8px;
+        background: var(--accent);
+      }
+      /* content box: everything lays out inside it */
+      .box {
+        position: absolute;
+        left: 120px;
+        right: 120px;
+        top: 150px;
+        bottom: 96px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 40px;
+      }
+      .h {
+        margin: 0;
+        font-family: var(--display);
+        font-weight: 700;
+        line-height: 1.08;
+        letter-spacing: -0.015em;
+        white-space: pre-line;
+      }
+      /* one word of a headline coming in word by word (anim › entrance "words") */
+      .kw {
+        display: inline-block;
+      }
+      .hl {
+        background-image: linear-gradient(var(--hl), var(--hl));
+        background-repeat: no-repeat;
+        background-position: 0 88%;
+        background-size: 100% 40%;
+        padding: 0 0.06em;
+        margin: 0 -0.06em;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+      }
+      .sub {
+        font-size: 44px;
+        line-height: 1.3;
+        color: var(--muted);
+        white-space: pre-line;
+      }
+      .card {
+        background: var(--card);
+        border: 3px solid var(--hair);
+        border-radius: 28px;
+        box-shadow: 0 24px 50px -30px color-mix(in srgb, var(--second) 45%, transparent);
+      }
+      b {
+        font-weight: 650;
+        color: var(--main);
+      }
+      #stage.dark b {
+        color: var(--accent);
+      }
+      /* points */
+      .points {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      .point {
+        display: flex;
+        gap: 30px;
+        align-items: center;
+        padding: 26px 36px;
+        font-size: 46px;
+        line-height: 1.25;
+      }
+      .num {
+        flex: none;
+        width: 72px;
+        height: 72px;
+        border-radius: 18px;
+        display: grid;
+        place-items: center;
+        background: var(--main);
+        color: #fff;
+        font-family: 'JetBrainsMono', ui-monospace, monospace;
+        font-weight: 700;
+        font-size: 36px;
+      }
+      .points.many {
+        gap: 16px;
+      }
+      .points.many .point {
+        padding: 16px 32px;
+        font-size: 40px;
+      }
+      .points.many .num {
+        width: 60px;
+        height: 60px;
+        font-size: 30px;
+      }
+      .point.done .num {
+        background: var(--good);
+      }
+      .point.dim {
+        opacity: 0.42;
+      }
+      /* number */
+      .bignum {
+        display: flex;
+        align-items: baseline;
+        gap: 40px;
+        flex-wrap: wrap;
+        font-family: 'JetBrainsMono', ui-monospace, monospace;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .bignum .from {
+        font-size: 150px;
+        color: var(--muted);
+        position: relative;
+      }
+      .bignum .from::after {
+        content: '';
+        position: absolute;
+        left: -8px;
+        right: -8px;
+        top: 52%;
+        height: 10px;
+        border-radius: 5px;
+        background: color-mix(in srgb, var(--bad) 75%, transparent);
+      }
+      .bignum .arrow {
+        font-size: 130px;
+        color: var(--accent);
+      }
+      .bignum .to {
+        font-size: 260px;
+        line-height: 0.9;
+        color: var(--main);
+      }
+      #stage.dark .bignum .to {
+        color: var(--accent);
+      }
+      /* table */
+      .tablecard {
+        padding: 10px 0;
+        overflow: hidden;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: var(--tsize, 32px);
+      }
+      th {
+        text-align: left;
+        font-family: 'JetBrainsMono', ui-monospace, monospace;
+        font-size: 0.72em;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        padding: 18px 30px;
+        border-bottom: 3px solid var(--hair);
+      }
+      td {
+        padding: 18px 30px;
+        border-bottom: 2px solid color-mix(in srgb, var(--hair) 60%, transparent);
+        line-height: 1.25;
+        vertical-align: top;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      tr.mark td {
+        background: color-mix(in srgb, var(--accent) 22%, transparent);
+      }
+      tr.cut td {
+        color: var(--muted);
+        text-decoration: line-through;
+        text-decoration-color: color-mix(in srgb, var(--bad) 70%, transparent);
+        text-decoration-thickness: 3px;
+      }
+      .pill {
+        display: inline-block;
+        font-family: 'JetBrainsMono', ui-monospace, monospace;
+        font-size: 0.78em;
+        font-weight: 600;
+        padding: 4px 14px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--main) 14%, transparent);
+        color: var(--main);
+        white-space: nowrap;
+        text-decoration: none;
+      }
+      .note {
+        font-size: 30px;
+        color: var(--muted);
+      }
+      /* doc */
+      .doc {
+        overflow: hidden;
+      }
+      .doc .bar {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 20px 30px;
+        border-bottom: 3px solid var(--hair);
+        font-family: 'JetBrainsMono', ui-monospace, monospace;
+        font-size: 26px;
+        color: var(--muted);
+      }
+      .doc .bar i {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--hair);
+        display: inline-block;
+      }
+      .doc pre {
+        margin: 0;
+        padding: 26px 34px 30px;
+        font-family: 'JetBrainsMono', ui-monospace, monospace;
+        font-size: var(--dsize, 34px);
+        line-height: 1.5;
+        white-space: pre-wrap;
+      }
+      .doc pre .on {
+        background: color-mix(in srgb, var(--accent) 30%, transparent);
+        border-radius: 6px;
+        box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 30%, transparent);
+      }
+      .doc pre .off {
+        opacity: 0.5;
+      }
+      .doc pre .ln {
+        display: block;
+      }
+      /* fields */
+      .fields {
+        padding: 12px 0;
+      }
+      .field {
+        display: grid;
+        grid-template-columns: 330px 1fr auto;
+        gap: 30px;
+        align-items: baseline;
+        padding: 20px 36px;
+        border-bottom: 2px solid color-mix(in srgb, var(--hair) 60%, transparent);
+        font-size: 34px;
+        line-height: 1.3;
+      }
+      .field:last-child {
+        border-bottom: 0;
+      }
+      .field .k {
+        font-family: 'JetBrainsMono', ui-monospace, monospace;
+        font-size: 26px;
+        color: var(--muted);
+        letter-spacing: 0.04em;
+      }
+      .field .n {
+        font-family: 'JetBrainsMono', ui-monospace, monospace;
+        font-size: 26px;
+        font-weight: 600;
+        color: var(--good);
+        white-space: nowrap;
+      }
+      .field .n.bad {
+        color: var(--bad);
+      }
+      /* chat */
+      .chat {
+        padding: 40px;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+      }
+      .bubble {
+        max-width: 82%;
+        font-size: 42px;
+        line-height: 1.3;
+        padding: 26px 34px;
+        border-radius: 30px;
+        white-space: pre-line;
+      }
+      .bubble.user {
+        align-self: flex-end;
+        background: var(--main);
+        color: #fff;
+        border-bottom-right-radius: 8px;
+      }
+      .bubble.ai {
+        align-self: flex-start;
+        background: color-mix(in srgb, var(--main) 8%, var(--card));
+        border: 3px solid var(--hair);
+        border-bottom-left-radius: 8px;
+      }
+      /* image */
+      .imgwrap {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .imgwrap img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        border-radius: 18px;
+        border: 3px solid var(--hair);
+        box-shadow: 0 30px 60px -30px color-mix(in srgb, var(--second) 55%, transparent);
+        background: #fff;
+      }
+      .caption {
+        font-size: 32px;
+        color: var(--muted);
+        text-align: center;
+      }
+      /* ---------- screen / mock: a product screen in a frame (assets/screens.js) ---------- */
+      .scr-area {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .scr {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        background: var(--card);
+        border: 3px solid var(--hair);
+        border-radius: 22px;
+        overflow: hidden;
+        box-shadow: 0 34px 70px -34px color-mix(in srgb, var(--second) 60%, transparent);
+      }
+      .scr.frame-none {
+        border: 0;
+        border-radius: 18px;
+      }
+      .scr.frame-phone {
+        padding: 28px;
+        border-radius: 64px;
+        border: 0;
+        background: var(--second);
+      }
+      .scr.frame-phone .scr-view {
+        border-radius: 40px;
+      }
+      .scr-bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 58px;
+        padding: 0 22px;
+        flex: none;
+        background: color-mix(in srgb, var(--card) 90%, var(--main));
+        border-bottom: 3px solid var(--hair);
+      }
+      .scr-bar i {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--hair) 80%, var(--second));
+        flex: none;
+      }
+      .scr-url,
+      .scr-wt {
+        margin-left: 18px;
+        flex: 1;
+        min-width: 0;
+        font-size: 24px;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .scr-url {
+        padding: 6px 20px;
+        border-radius: 999px;
+        background: var(--card);
+        border: 2px solid var(--hair);
+      }
+      .scr-view {
+        position: relative;
+        overflow: hidden;
+        background: #fff;
+      }
+      .scr-cam {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+      }
+      .scr-pic {
+        position: absolute;
+        left: 0;
+        top: 0;
+      }
+      .scr-img {
+        display: block;
+      }
+      .scr-cam.treat-tint .scr-pic::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--main);
+        mix-blend-mode: color;
+        opacity: 0.28;
+      }
+      .scr-cam.treat-duotone .scr-img {
+        filter: url(#scr-duotone);
+      }
+      .scr-cam.treat-sketch .scr-img {
+        filter: grayscale(1) contrast(1.35) brightness(1.06) sepia(0.12);
+      }
+      .scr-cam.treat-sketch .scr-pic::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--ground);
+        mix-blend-mode: multiply;
+        opacity: 0.35;
+      }
+      .scr-spot {
+        position: absolute;
+        border-radius: 16px;
+        border: 5px solid var(--accent);
+        box-shadow: 0 0 0 4000px color-mix(in srgb, var(--second) 52%, transparent);
+        pointer-events: none;
+      }
+      .scr-ripple {
+        position: absolute;
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        border: 6px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 25%, transparent);
+        pointer-events: none;
+      }
+      .scr-cursor {
+        position: absolute;
+        width: 64px;
+        height: 64px;
+        margin: -6px 0 0 -14px;
+        transform-origin: 14px 6px;
+        filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+        pointer-events: none;
+      }
+      .scr-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 30px;
+        flex: none;
+        font-size: 24px;
+        color: var(--muted);
+        margin-top: -14px;
+      }
+      .scr-foot:empty {
+        display: none;
+      }
+      .scr-cap {
+        font-size: 32px;
+        color: var(--ink);
+        text-align: right;
+        flex: 1;
+      }
+      .scr-src {
+        font-family: 'JetBrainsMono', ui-monospace, monospace;
+        font-size: 21px;
+        white-space: nowrap;
+      }
+      .scr-recreated {
+        font-size: 22px;
+        font-weight: 600;
+        padding: 6px 18px;
+        border-radius: 999px;
+        border: 2px dashed var(--muted);
+        white-space: nowrap;
+      }
+      #stage.paint .scr {
+        border-color: transparent;
+        box-shadow: none;
+        overflow: visible;
+      }
+      #stage.paint .scr::before {
+        content: '';
+        position: absolute;
+        inset: -6px;
+        border: 8px solid var(--second);
+        border-radius: 26px 38px 20px 44px / 34px 20px 40px 22px;
+        filter: url(#wobble-soft);
+        pointer-events: none;
+        z-index: 2;
+      }
+      #stage.paint .scr-view,
+      #stage.paint .scr-bar {
+        border-radius: 0;
+      }
+      .vertical #stage .scr-url {
+        font-size: 22px;
+      }
+      /* the recreated UI kit (mock): virtual 1120×660 page in the look's colours and fonts */
+      .mk-page {
+        position: relative;
+        display: flex;
+        overflow: hidden;
+        font-family: var(--body);
+        font-size: 21px;
+        color: var(--second);
+        background: color-mix(in srgb, #fff 82%, var(--ground));
+        text-align: left;
+      }
+      .mk-side {
+        width: 250px;
+        flex: none;
+        padding: 26px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        background: color-mix(in srgb, var(--ground) 70%, #fff);
+        border-right: 2px solid color-mix(in srgb, var(--hair) 60%, transparent);
+      }
+      .mk-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 700;
+        font-size: 22px;
+        margin-bottom: 20px;
+      }
+      .mk-logo {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: var(--main);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+      }
+      .mk-nav {
+        padding: 10px 14px;
+        border-radius: 10px;
+        color: color-mix(in srgb, var(--second) 75%, var(--ground));
+      }
+      .mk-nav.on {
+        background: color-mix(in srgb, var(--main) 14%, #fff);
+        color: var(--main);
+        font-weight: 600;
+      }
+      .mk-main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .mk-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 18px 34px;
+        border-bottom: 2px solid color-mix(in srgb, var(--hair) 50%, transparent);
+        color: color-mix(in srgb, var(--second) 65%, var(--ground));
+        font-size: 19px;
+      }
+      .mk-crumbs i {
+        font-style: normal;
+        margin: 0 6px;
+        opacity: 0.6;
+      }
+      .mk-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--accent) 60%, #fff);
+      }
+      .mk-head {
+        padding: 22px 34px 0;
+      }
+      .mk-head h2 {
+        margin: 0 0 14px;
+        font-size: 32px;
+        font-weight: 700;
+      }
+      .mk-tabs {
+        display: flex;
+        gap: 30px;
+        border-bottom: 2px solid color-mix(in srgb, var(--hair) 50%, transparent);
+      }
+      .mk-tab {
+        padding: 6px 2px 12px;
+        color: color-mix(in srgb, var(--second) 60%, var(--ground));
+      }
+      .mk-tab.on {
+        color: var(--main);
+        font-weight: 600;
+        box-shadow: inset 0 -4px 0 var(--main);
+      }
+      .mk-body {
+        padding: 24px 34px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        min-height: 0;
+      }
+      .mk-body.two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-content: start;
+      }
+      .mk-card {
+        background: #fff;
+        border: 2px solid color-mix(in srgb, var(--hair) 70%, transparent);
+        border-radius: 16px;
+        padding: 18px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .mk-card-h {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .mk-card-t {
+        font-weight: 700;
+        font-size: 23px;
+      }
+      .mk-card-h .right {
+        margin-left: auto;
+      }
+      .mk-sub {
+        font-size: 17px;
+        color: color-mix(in srgb, var(--second) 60%, var(--ground));
+      }
+      .mk-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 10px 0;
+        border-top: 2px solid color-mix(in srgb, var(--hair) 35%, transparent);
+      }
+      .mk-row.solo {
+        background: #fff;
+        border: 2px solid color-mix(in srgb, var(--hair) 70%, transparent);
+        border-radius: 14px;
+        padding: 14px 20px;
+      }
+      .mk-row-t {
+        flex: 1;
+        min-width: 0;
+      }
+      .mk-chip {
+        font-size: 16px;
+        font-weight: 600;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--main) 12%, #fff);
+        color: var(--main);
+        white-space: nowrap;
+      }
+      .mk-chip.good {
+        background: color-mix(in srgb, var(--good) 14%, #fff);
+        color: var(--good);
+      }
+      .mk-chip.bad {
+        background: color-mix(in srgb, var(--bad) 12%, #fff);
+        color: var(--bad);
+      }
+      .mk-toggle {
+        position: relative;
+        width: 52px;
+        height: 30px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--hair) 90%, var(--second));
+        flex: none;
+      }
+      .mk-toggle i {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #fff;
+      }
+      .mk-toggle.on {
+        background: var(--main);
+      }
+      .mk-toggle.on i {
+        left: 26px;
+      }
+      .mk-btn {
+        display: inline-block;
+        padding: 9px 20px;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 19px;
+        border: 2px solid color-mix(in srgb, var(--hair) 80%, var(--second));
+        background: #fff;
+        white-space: nowrap;
+      }
+      .mk-btn.primary {
+        background: var(--main);
+        border-color: var(--main);
+        color: #fff;
+      }
+      .mk-btn.danger {
+        background: var(--bad);
+        border-color: var(--bad);
+        color: #fff;
+      }
+      .mk-buttons {
+        display: flex;
+        gap: 12px;
+      }
+      .mk-buttons.right {
+        justify-content: flex-end;
+        margin-top: 8px;
+      }
+      .mk-field {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .mk-k {
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .mk-input {
+        background: #fff;
+        border: 2px solid color-mix(in srgb, var(--hair) 80%, var(--second));
+        border-radius: 10px;
+        padding: 10px 14px;
+        min-height: 48px;
+        white-space: pre-line;
+      }
+      .mk-input.area {
+        min-height: 110px;
+      }
+      .mk-input.empty {
+        color: color-mix(in srgb, var(--second) 45%, var(--ground));
+      }
+      .mk-input.select::after {
+        content: '⌄';
+        float: right;
+        opacity: 0.6;
+      }
+      .mk-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 19px;
+      }
+      .mk-table th {
+        text-align: left;
+        font-size: 16px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: color-mix(in srgb, var(--second) 55%, var(--ground));
+        padding: 6px 10px;
+      }
+      .mk-table td {
+        padding: 10px;
+        border-top: 2px solid color-mix(in srgb, var(--hair) 35%, transparent);
+      }
+      .mk-table tr.mark td {
+        background: color-mix(in srgb, var(--accent) 16%, #fff);
+      }
+      .mk-stats {
+        display: flex;
+        gap: 16px;
+      }
+      .mk-stat {
+        flex: 1;
+      }
+      .mk-stat-v {
+        font-size: 40px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--main);
+      }
+      .mk-stat-k {
+        font-size: 17px;
+        color: color-mix(in srgb, var(--second) 60%, var(--ground));
+      }
+      .mk-text {
+        margin: 0;
+        line-height: 1.4;
+      }
+      .mk-chat {
+        gap: 12px;
+      }
+      .mk-bubble {
+        max-width: 78%;
+        padding: 12px 18px;
+        border-radius: 18px;
+        line-height: 1.35;
+      }
+      .mk-bubble.user {
+        align-self: flex-end;
+        background: var(--main);
+        color: #fff;
+      }
+      .mk-bubble.ai {
+        align-self: flex-start;
+        background: color-mix(in srgb, var(--main) 8%, #fff);
+      }
+      .mk-dim {
+        position: absolute;
+        inset: 0;
+        background: color-mix(in srgb, var(--second) 40%, transparent);
+        display: grid;
+        place-items: center;
+      }
+      .mk-dialog {
+        width: 640px;
+        background: #fff;
+        border-radius: 20px;
+        padding: 28px 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.35);
+      }
+      .mk-dialog-t {
+        font-size: 27px;
+        font-weight: 700;
+      }
+      .mk-toast {
+        position: absolute;
+        right: 30px;
+        bottom: 30px;
+        padding: 14px 22px;
+        border-radius: 14px;
+        background: var(--second);
+        color: #fff;
+        font-weight: 600;
+      }
+      .mk-toast b {
+        color: var(--good);
+        margin-right: 6px;
+      }
+      #stage.paint .mk-card,
+      #stage.paint .mk-dialog,
+      #stage.paint .mk-row.solo {
+        background: transparent;
+      }
+      #stage.paint .mk-page {
+        background: var(--ground);
+      }
+      /* chapter / subscribe / end */
+      .center {
+        align-items: flex-start;
+      }
+      .eyebrow {
+        font-family: 'JetBrainsMono', ui-monospace, monospace;
+        font-size: 34px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--accent);
+        font-weight: 600;
+      }
+      /* point: one point of a list, full screen (points with reveal:"one") */
+      .pointbig {
+        display: flex;
+        align-items: center;
+        gap: 56px;
+      }
+      .pointbig .num {
+        width: 168px;
+        height: 168px;
+        border-radius: 40px;
+        font-size: 92px;
+      }
+      .pointbig .h {
+        flex: 1;
+        min-width: 0;
+      }
+      .of {
+        font-family: 'JetBrainsMono', ui-monospace, monospace;
+        font-size: 30px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      /* word: 1–3 huge words */
+      .box.word {
+        align-items: center;
+        text-align: center;
+      }
+      /* full width, so the fit check measures the box, not the text's own width
+         (a highlight ending the line overhangs its inline box by its padding) */
+      .box.word .h {
+        width: 100%;
+      }
+      /* quote */
+      .qmark {
+        font-family: var(--display);
+        font-size: 260px;
+        line-height: 0.6;
+        height: 120px;
+        color: var(--accent);
+      }
+      .by {
+        font-size: 36px;
+        color: var(--muted);
+        letter-spacing: 0.04em;
+      }
+      .h.italic {
+        font-style: italic;
+        font-weight: 500;
+      }
+      /* points reserved for later reveal steps */
+      .point.hidden {
+        visibility: hidden;
+      }
+      /* subscribe: today's YouTube channel row (dark mode), clicked over 3 frames */
+      .yt {
+        position: relative;
+        align-self: flex-start;
+        display: flex;
+        align-items: center;
+        gap: 34px;
+        padding: 52px 92px 52px 56px;
+        background: #0f0f0f;
+        border-radius: 36px;
+        box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.6);
+        font-family: 'Roboto', 'Inter', sans-serif;
+        color: #f1f1f1;
+      }
+      .yt .ytlogo {
+        position: absolute;
+        top: 22px;
+        right: 26px;
+        height: 30px;
+        width: 42px;
+      }
+      .yt .av {
+        width: 132px;
+        height: 132px;
+        border-radius: 50%;
+        flex: none;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        background: var(--main);
+        color: #fff;
+        font-size: 64px;
+        font-weight: 500;
+      }
+      .yt .av img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .yt .who {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-right: 18px;
+      }
+      .yt .name {
+        font-size: 50px;
+        font-weight: 500;
+      }
+      .yt .handle {
+        font-size: 32px;
+        color: #aaa;
+      }
+      .yt .pill {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 16px;
+        height: 96px;
+        padding: 0 46px;
+        border-radius: 48px;
+        font-family: 'Roboto', 'Inter', sans-serif;
+        font-size: 40px;
+        font-weight: 500;
+        letter-spacing: 0;
+        text-transform: none;
+        white-space: nowrap;
+      }
+      .yt .pill.sub {
+        background: #f1f1f1;
+        color: #0f0f0f;
+      }
+      .yt .pill.subbed,
+      .yt .pill.like {
+        background: #272727;
+        color: #f1f1f1;
+      }
+      .yt .pill.like {
+        padding: 0 36px;
+        gap: 22px;
+      }
+      .yt .pill.like i {
+        width: 2px;
+        height: 54px;
+        background: #555;
+      }
+      .yt .pill svg {
+        width: 50px;
+        height: 50px;
+        fill: currentColor;
+      }
+      .yt .pill.pressed {
+        transform: scale(0.96);
+      }
+      .yt .ring {
+        position: absolute;
+        inset: -14px;
+        border-radius: 60px;
+        border: 6px solid color-mix(in srgb, #fff 55%, transparent);
+      }
+      .yt .burst {
+        position: absolute;
+        left: 40px;
+        top: -44px;
+        width: 70px;
+        height: 70px;
+      }
+      .yt .burst path {
+        stroke: var(--accent);
+        stroke-width: 6;
+        stroke-linecap: round;
+      }
+      .cursor {
+        position: absolute;
+        width: 76px;
+        height: 76px;
+        z-index: 3;
+        filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+      }
+      /* end: clean room for YouTube's end-screen elements (Studio template "1 video + subscribe") */
+      .endroom {
+        position: absolute;
+        inset: 0;
+      }
+      .endroom .v,
+      .endroom .s {
+        position: absolute;
+        background: color-mix(in srgb, var(--ink) 5%, transparent);
+        border: 3px solid color-mix(in srgb, var(--ink) 8%, transparent);
+      }
+      .endroom .v {
+        left: 210px;
+        top: 440px;
+        width: 860px;
+        height: 484px;
+        border-radius: 28px;
+      }
+      .endroom .s {
+        left: 1290px;
+        top: 532px;
+        width: 300px;
+        height: 300px;
+        border-radius: 50%;
+      }
+      .box.endtop {
+        top: 120px;
+        bottom: auto;
+        height: 280px;
+      }
+
+      /* scene: a full-bleed vector picture from assets/scenes.js (background, characters, props), with an
+         optional line of text and speech bubbles */
+      #stage {
+        --sc-line: var(--second);
+        --sc-lw: 5px;
+        --sc-ink: var(--second);
+        --sc-ghost: #fff;
+        --sc-screen: var(--second);
+        --sc-wall: var(--paper-set, color-mix(in srgb, var(--ground) 86%, var(--main)));
+        --sc-floor: var(--floor-set, color-mix(in srgb, var(--ground) 62%, var(--main)));
+      }
+      #stage.paint {
+        --sc-line: #111;
+        --sc-lw: 8px;
+        --sc-ink: #111;
+        --sc-wall: var(--ground);
+        --sc-floor: color-mix(in srgb, var(--ground) 80%, #c3c3c3);
+      }
+      svg.scene {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        z-index: 0;
+        overflow: hidden;
+      }
+      #stage.paint svg.scene {
+        filter: url(#wobble-soft);
+      }
+      svg.scene .pop,
+      svg.scene .act,
+      svg.scene .bob,
+      svg.scene .pin,
+      svg.fig1 .pop,
+      svg.fig1 .act,
+      svg.fig1 .bob {
+        transform-box: fill-box;
+        transform-origin: 50% 100%;
+      }
+      svg.scene .eyes,
+      svg.scene .x,
+      svg.scene .shadow,
+      svg.scene .float,
+      svg.scene .bgall,
+      svg.fig1 .eyes,
+      svg.fig1 .x,
+      svg.fig1 .shadow {
+        transform-box: fill-box;
+        transform-origin: 50% 50%;
+      }
+      svg.scene .arm,
+      svg.fig1 .arm {
+        transform-box: view-box;
+        transform-origin: 0 0;
+      }
+      .box.scene-left {
+        right: 940px;
+        z-index: 1;
+      }
+      .box.scene-top {
+        top: 120px;
+        bottom: auto;
+        height: 300px;
+        justify-content: flex-start;
+        align-items: center;
+        text-align: center;
+        z-index: 1;
+      }
+      .box.plate {
+        background: color-mix(in srgb, var(--ground) 90%, transparent);
+        border-radius: 30px;
+        padding: 30px 44px;
+        height: auto;
+        justify-content: flex-start;
+      }
+      .box.scene-left.plate {
+        top: 50%;
+        bottom: auto;
+        translate: 0 -50%;
+        max-height: 760px;
+      }
+      #stage.dark .box.plate {
+        background: color-mix(in srgb, var(--second) 82%, transparent);
+      }
+      .speech {
+        position: absolute;
+        z-index: 3;
+        translate: -50% 0;
+        transform-origin: 50% 100%;
+        max-width: 560px;
+        width: max-content;
+        padding: 20px 32px;
+        font-family: var(--body);
+        font-weight: 600;
+        font-size: 42px;
+        line-height: 1.22;
+        text-align: center;
+        color: var(--sc-ink);
+        background: #fff;
+        border: 4px solid var(--sc-line);
+        border-radius: 30px;
+      }
+      .speech::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        bottom: -19px;
+        width: 30px;
+        height: 30px;
+        margin-left: -15px;
+        background: #fff;
+        border-right: 4px solid var(--sc-line);
+        border-bottom: 4px solid var(--sc-line);
+        transform: rotate(45deg);
+      }
+      #stage.paint .speech {
+        border-width: 6px;
+        border-radius: 34px 22px 40px 18px / 22px 38px 18px 34px;
+      }
+      /* illustration: a generated picture, full-bleed, with an optional line on a plate */
+      .illus {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        object-fit: cover;
+        z-index: 0;
+      }
+      .illus-ph {
+        position: absolute;
+        inset: 60px;
+        z-index: 0;
+        display: grid;
+        place-items: center;
+        padding: 80px;
+        border: 6px dashed var(--hair);
+        border-radius: 30px;
+        font-size: 40px;
+        line-height: 1.35;
+        text-align: center;
+        color: var(--muted);
+      }
+      .box.illus-bottom,
+      .box.illus-top {
+        top: auto;
+        bottom: 90px;
+        right: auto;
+        max-width: 1300px;
+        z-index: 1;
+      }
+      .box.illus-top {
+        top: 130px;
+        bottom: auto;
+      }
+      .box.illus-left {
+        right: 980px;
+        z-index: 1;
+      }
+      /* illustrated worlds: depth layers the camera moves at different speeds (parallax), particles, marks.
+         Every [data-depth] element is a camera target: 0 = far (moves least) … 1 = near (moves with the cast). */
+      .world,
+      .layer,
+      .plxdom,
+      .fx {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        z-index: 0;
+        pointer-events: none;
+      }
+      .world {
+        overflow: hidden;
+      }
+      .layer,
+      .plxdom {
+        transform-origin: 0 0;
+      }
+      .plxdom {
+        z-index: 3;
+      }
+      .fx {
+        overflow: hidden;
+      }
+      svg.scene .plx {
+        transform-box: view-box;
+        transform-origin: 0 0;
+      }
+      svg.scene .aurora,
+      svg.scene .glow {
+        transform-box: fill-box;
+        transform-origin: 50% 50%;
+      }
+      .fx i {
+        position: absolute;
+        display: block;
+        border-radius: 50%;
+        will-change: transform, opacity;
+      }
+      .fx i.sparkle {
+        border-radius: 0;
+        clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+      }
+      .fx i.rain {
+        border-radius: 2px;
+      }
+      .mk-svg {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: visible;
+      }
+      .mk-svg .mk {
+        transform-box: fill-box;
+        transform-origin: 50% 100%;
+      }
+      .mk-svg .mk[data-mk='ring'],
+      .mk-svg .mk-pulse,
+      .mk-svg .mk-head {
+        transform-origin: 50% 50%;
+        transform-box: fill-box;
+      }
+      .mk-tag {
+        position: absolute;
+        translate: -50% 0;
+        padding: 10px 24px;
+        border-radius: 999px;
+        font-family: var(--body);
+        font-weight: 700;
+        font-size: 36px;
+        line-height: 1.15;
+        white-space: nowrap;
+        color: var(--second);
+        background: color-mix(in srgb, var(--ground) 30%, #fff);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      }
+      .mk-tag.on-pin {
+        translate: -50% 0;
+        font-size: 32px;
+        padding: 6px 20px;
+      }
+      /* flow: a simple diagram of boxes and arrows (chains, branches, cycles, a hub with its concepts) */
+      .box.flow-top {
+        bottom: auto;
+        height: 130px;
+        top: 110px;
+        justify-content: flex-start;
+        z-index: 2;
+      }
+      svg.flow {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: visible;
+        z-index: 1;
+      }
+      #stage.paint svg.flow {
+        filter: url(#wobble-soft);
+      }
+      svg.flow .fl-line {
+        fill: none;
+        stroke: var(--fl-line);
+        stroke-width: 7;
+        stroke-linecap: round;
+      }
+      svg.flow .fl-head {
+        fill: var(--fl-line);
+        transform-box: fill-box;
+        transform-origin: 50% 50%;
+      }
+      #stage {
+        --fl-line: color-mix(in srgb, var(--main) 75%, var(--ink));
+      }
+      #stage.dark {
+        --fl-line: color-mix(in srgb, var(--accent) 60%, var(--ground));
+      }
+      .fnode {
+        position: absolute;
+        z-index: 2;
+        box-sizing: border-box;
+        padding: 28px 32px;
+        border-radius: 26px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 8px;
+        border: 4px solid color-mix(in srgb, var(--main) 35%, var(--card));
+        box-shadow: 0 14px 34px color-mix(in srgb, var(--second) 18%, transparent);
+      }
+      /* narrow boxes (6–7 in a row): less padding, so the words keep their room */
+      .fnode.tight {
+        padding: 16px 12px;
+        border-radius: 18px;
+      }
+      .fnode .ft {
+        font-family: var(--display);
+        font-weight: 700;
+        line-height: 1.1;
+        color: var(--ink);
+      }
+      .fnode .fs {
+        font-family: var(--body);
+        font-size: 30px;
+        line-height: 1.25;
+        color: var(--muted);
+      }
+      .fnode.on {
+        border-color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 22%, var(--card));
+      }
+      .fnode.dark {
+        background: var(--second);
+        border-color: var(--second);
+      }
+      .fnode.dark .ft {
+        color: var(--ground);
+      }
+      .fnode.dark .fs {
+        color: color-mix(in srgb, var(--ground) 70%, var(--second));
+      }
+      .fnode.hub .ft {
+        font-size: 1.15em;
+      }
+      .fnode.hidden,
+      .flabel.hidden {
+        visibility: hidden;
+      }
+      .flabel {
+        position: absolute;
+        z-index: 2;
+        translate: -50% -50%;
+        padding: 6px 18px;
+        border-radius: 999px;
+        font-family: var(--body);
+        font-weight: 600;
+        font-size: 26px;
+        white-space: nowrap;
+        color: var(--ink);
+        background: var(--paper);
+        border: 3px solid color-mix(in srgb, var(--main) 30%, var(--paper));
+      }
+      .fdot {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 1;
+        width: 18px;
+        height: 18px;
+        margin: -9px 0 0 -9px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 14px var(--accent);
+        opacity: 0;
+        offset-rotate: 0deg;
+      }
+      /* soft texture: a clean vignette, no grain (illustrated look) */
+      #stage.soft {
+        background-image: none;
+      }
+      #stage.soft::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(
+          ellipse at center,
+          transparent 60%,
+          color-mix(in srgb, var(--second) 30%, transparent) 100%
+        );
+        z-index: 5;
+      }
+      /* ---------- overlays and pins (cue keys `over` and `pin`; scripts/overlays.mjs) ----------
+         Stickers, chips, cards and meters drawn over the slide (`.ovl`) or pinned across slides (`.hud`, top or
+         bottom). Placed in the frame's safe area; they never move with the camera or the push-in of a picture. */
+      .ovl,
+      .hud {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 30;
+      }
+      .hud .stack {
+        position: absolute;
+        left: 50%;
+        translate: -50% 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        width: max-content;
+        max-width: 1100px;
+      }
+      .hud .stack.top {
+        top: 30px;
+      }
+      .hud .stack.bottom {
+        bottom: 36px;
+      }
+      .capband .hud .stack.bottom {
+        bottom: 200px;
+      }
+      .ovl .ov {
+        position: absolute;
+      }
+      /* sized by their content, not by the room left of their anchor (a right-hand sticker would wrap) */
+      .ovl .ov:not(.ov-meter),
+      .hud .ov:not(.ov-meter) {
+        width: max-content;
+      }
+      .ov {
+        font-family: var(--body);
+        color: var(--ground);
+      }
+      .ov-sticker {
+        rotate: var(--tilt, -6deg);
+        background: var(--accent);
+        color: var(--second);
+        border: 4px solid var(--second);
+        border-radius: 16px;
+        padding: 14px 28px 16px;
+        box-shadow: 0 10px 0 -2px var(--second);
+        text-align: center;
+        max-width: 760px;
+      }
+      .ov b {
+        color: var(--accent);
+      }
+      .ov-sticker b {
+        display: block;
+        font-family: var(--display);
+        font-weight: 800;
+        font-size: 46px;
+        line-height: 1.05;
+        color: inherit;
+      }
+      .ov-sticker small {
+        display: block;
+        margin-top: 4px;
+        font-size: 28px;
+        font-weight: 650;
+      }
+      .ov-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        white-space: nowrap;
+        background: color-mix(in srgb, var(--second) 88%, transparent);
+        border: 3px solid var(--accent);
+        border-radius: 999px;
+        padding: 12px 30px;
+        font-size: 32px;
+        font-weight: 650;
+      }
+      .ov-chip .ic,
+      .ov-card .ic {
+        font-size: 1.1em;
+        line-height: 1;
+      }
+      .ov-card {
+        display: flex;
+        align-items: center;
+        gap: 30px;
+        max-width: 1000px;
+        background: color-mix(in srgb, var(--second) 94%, transparent);
+        border: 3px solid color-mix(in srgb, var(--ground) 18%, var(--second));
+        border-radius: 30px;
+        padding: 34px 44px;
+        box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.6);
+      }
+      .ov-card .ic {
+        font-size: 84px;
+      }
+      .ov-card .ct {
+        font-family: var(--display);
+        font-weight: 800;
+        font-size: 52px;
+        line-height: 1.08;
+      }
+      .ov-card .cx {
+        margin-top: 8px;
+        font-size: 32px;
+        line-height: 1.3;
+        color: color-mix(in srgb, var(--ground) 72%, var(--second));
+      }
+      /* a meter: label, value and a bar; tone auto = red under a third, accent to two thirds, green above */
+      .ov-meter {
+        width: 640px;
+        background: color-mix(in srgb, var(--second) 94%, transparent);
+        border: 3px solid color-mix(in srgb, var(--ground) 16%, var(--second));
+        border-radius: 26px;
+        padding: 22px 30px 26px;
+        box-shadow: 0 30px 60px -34px rgba(0, 0, 0, 0.65);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .ov-meter.framed {
+        border-color: var(--tone);
+      }
+      .mt-row {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        --tone: var(--accent);
+      }
+      .mt-row.tone-bad {
+        --tone: var(--bad);
+      }
+      .mt-row.tone-good {
+        --tone: var(--good);
+      }
+      .mt-row.tone-main {
+        --tone: var(--main);
+      }
+      .mt-head {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      .mt-head .ic {
+        font-size: 40px;
+        line-height: 1;
+      }
+      .mt-label {
+        flex: 1;
+        font-size: 28px;
+        font-weight: 650;
+      }
+      .mt-val {
+        font-family: var(--display);
+        font-weight: 800;
+        font-size: 58px;
+        line-height: 1;
+        color: var(--tone);
+        font-variant-numeric: tabular-nums;
+      }
+      .mt-bar {
+        height: 22px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--ground) 14%, var(--second));
+        overflow: hidden;
+      }
+      .mt-bar i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background:
+          repeating-linear-gradient(
+            -45deg,
+            transparent 0 12px,
+            rgba(255, 255, 255, 0.22) 12px 22px
+          ),
+          var(--tone);
+      }
+      /* a meter slide: the same meters, large, in the content box */
+      .meters {
+        display: flex;
+        flex-direction: column;
+        gap: 30px;
+        align-self: flex-start;
+        width: min(1200px, 100%);
+      }
+      .meters .ov-meter {
+        width: 100%;
+        padding: 30px 40px 34px;
+      }
+      .meters .mt-label {
+        font-size: 36px;
+      }
+      .meters .mt-val {
+        font-size: 76px;
+      }
+      .meters .mt-bar {
+        height: 30px;
+      }
+      /* a long video with burned-in captions: slides keep clear of the captions band (y ≈ 900–1030) */
+      .capband:not(.vertical) #stage .box {
+        bottom: 200px;
+      }
+      /* ---------- vertical (a Short, 1080×1920) ----------
+         Text sits in the YouTube Shorts safe zone: below the top bar (y ≥ 160), clear of the like/comment
+         column on the right (x ≤ 960) and above the captions (y ≈ 1260–1420) and the title/channel overlay
+         at the bottom. Pictures (scene, illustration, flow) keep their 1920×1080 drawing inside .frame16,
+         scaled into a band under the text; text layouts get the full column. */
+      .vertical #stage .brand,
+      .vertical #stage .progress {
+        display: none;
+      }
+      .vertical #stage .label {
+        left: 90px;
+        top: 170px;
+        font-size: 24px;
+      }
+      .vertical #stage .box {
+        left: 90px;
+        right: 120px;
+        top: 250px;
+        bottom: 700px;
+        gap: 34px;
+      }
+      .vertical #stage .box.vtop {
+        top: 230px;
+        bottom: auto;
+        height: 340px;
+        max-height: none;
+        translate: none;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        z-index: 2;
+      }
+      .vertical #stage .box.vtop.plate {
+        padding: 24px 36px;
+      }
+      .frame16 {
+        position: absolute;
+        width: 1920px;
+        height: 1080px;
+        transform-origin: 0 0;
+        overflow: hidden;
+        z-index: 0;
+      }
+      .vertical #stage .sub {
+        font-size: 40px;
+      }
+      .vertical #stage .point {
+        font-size: 50px;
+        padding: 24px 30px;
+        gap: 26px;
+      }
+      .vertical #stage .points.many .point {
+        font-size: 44px;
+        padding: 18px 26px;
+      }
+      .vertical #stage .pointbig {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 40px;
+      }
+      .vertical #stage .pointbig .h {
+        width: 100%;
+      }
+      .vertical #stage .bignum {
+        gap: 24px;
+      }
+      .vertical #stage .bignum .from {
+        font-size: 110px;
+      }
+      .vertical #stage .bignum .arrow {
+        font-size: 96px;
+      }
+      .vertical #stage .bignum .to {
+        font-size: 200px;
+      }
+      .vertical #stage table {
+        font-size: var(--tsize, 26px);
+      }
+      .vertical #stage th,
+      .vertical #stage td {
+        padding: 14px 18px;
+      }
+      .vertical #stage .doc pre {
+        font-size: var(--dsize, 26px);
+      }
+      .vertical #stage .field {
+        grid-template-columns: 1fr;
+        gap: 6px;
+        padding: 16px 26px;
+      }
+      .vertical #stage .bubble {
+        max-width: 90%;
+        font-size: 38px;
+      }
+      .vertical #stage .doodle-row {
+        flex-direction: column;
+        gap: 30px;
+      }
+      .vertical #stage .doodle-row svg.doodle,
+      .vertical #stage .doodle-row.solo svg.doodle {
+        width: 820px;
+        height: 615px;
+      }
+      .vertical #stage .doodle-row .side {
+        width: 100%;
+      }
+      /* overlays and pins in a Short: inside the safe column (x 90–960), pins under the top bar or just above
+         the captions band */
+      .vertical .hud .stack {
+        left: 525px;
+        max-width: 860px;
+      }
+      .vertical .hud .stack.top {
+        top: 175px;
+      }
+      .vertical .hud .stack.bottom {
+        bottom: 680px;
+      }
+      .vertical .ov-meter {
+        width: 760px;
+      }
+      .vertical .ov-card,
+      .vertical .ov-sticker {
+        max-width: 820px;
+      }
+      /* a stepper (`steps`): one chip per item; done ones ticked, the current one glowing. Compact: only the
+         current chip keeps its label; mini: only the current chip, after "n/N" */
+      .ov-steps {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        white-space: nowrap;
+        background: color-mix(in srgb, var(--second) 90%, transparent);
+        border: 2px solid color-mix(in srgb, var(--ground) 16%, var(--second));
+        border-radius: 999px;
+        padding: 9px 10px;
+        box-shadow: 0 20px 40px -26px rgba(0, 0, 0, 0.6);
+      }
+      .ov-steps .st {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 20px 6px 7px;
+        border: 2px solid transparent;
+        border-radius: 999px;
+        font-size: 26px;
+        font-weight: 650;
+        color: color-mix(in srgb, var(--ground) 64%, var(--second));
+      }
+      .ov-steps .st .n {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        display: inline-grid;
+        place-items: center;
+        font-size: 21px;
+        font-weight: 800;
+        background: color-mix(in srgb, var(--ground) 16%, var(--second));
+        color: var(--ground);
+      }
+      .ov-steps .st.done .n {
+        background: var(--good);
+      }
+      .ov-steps .st.now {
+        color: var(--ground);
+        border-color: var(--accent);
+        box-shadow:
+          0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent),
+          0 0 26px color-mix(in srgb, var(--accent) 50%, transparent);
+      }
+      .ov-steps .st.now .n {
+        background: var(--accent);
+        color: var(--second);
+      }
+      .ov-steps .cnt {
+        display: none;
+        padding: 0 8px 0 14px;
+        font-family: 'JetBrainsMono', ui-monospace, monospace;
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .ov-steps.compact .st:not(.now) {
+        padding: 6px;
+      }
+      .ov-steps.compact .st:not(.now) .lb {
+        display: none;
+      }
+      .ov-steps.mini .st:not(.now) {
+        display: none;
+      }
+      .ov-steps.mini .cnt {
+        display: inline;
+      }
+      /* a character (`character`, the sidekick): drawn with the scene library, in a corner of the frame */
+      .hud .ov.ov-char,
+      .ovl .ov.ov-char {
+        position: absolute;
+        width: 150px;
+        height: 190px;
+      }
+      .vertical .ov.ov-char {
+        width: 160px;
+        height: 205px;
+      }
+      .ov-char svg.old {
+        opacity: 0;
+      }
+      .ov-char svg.fig1 {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .hud .ov-char.c-bottom-right {
+        right: 64px;
+        bottom: 44px;
+      }
+      .hud .ov-char.c-bottom-left {
+        left: 64px;
+        bottom: 44px;
+      }
+      .hud .ov-char.c-top-right {
+        right: 64px;
+        top: 118px;
+      }
+      .hud .ov-char.c-top-left {
+        left: 64px;
+        top: 118px;
+      }
+      .hud .ov.ov-char.c-margin {
+        right: 8px;
+        bottom: 110px;
+        width: 100px;
+        height: 128px;
+      }
+      .capband .hud .ov-char.c-bottom-right,
+      .capband .hud .ov-char.c-bottom-left,
+      .capband .hud .ov-char.c-margin {
+        bottom: 200px;
+      }
+      .vertical .hud .ov-char.c-bottom-right {
+        right: 130px;
+        bottom: 670px;
+      }
+      .vertical .hud .ov-char.c-bottom-left {
+        left: 96px;
+        bottom: 670px;
+      }
+      .vertical .hud .ov-char.c-top-right {
+        right: 130px;
+        top: 240px;
+      }
+      .vertical .hud .ov-char.c-top-left {
+        left: 96px;
+        top: 240px;
+      }
+      /* grid: a wall of cards; `focus` pulls some forward (the rest blur and dim). .gcard is the cell (its
+         entrance), .gin the card (the focus pull), so the two animations never fight over one element */
+      .gtop {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 30px;
+      }
+      .gtop .h {
+        flex: 1;
+      }
+      .gcount {
+        position: relative;
+        flex: none;
+        margin-left: auto;
+        font-family: 'JetBrainsMono', ui-monospace, monospace;
+        font-size: 30px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--main);
+      }
+      #stage.dark .gcount {
+        color: var(--accent);
+      }
+      .gcount .c2 {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        white-space: nowrap;
+      }
+      .gcount .hide {
+        opacity: 0;
+      }
+      .grid-wrap {
+        display: grid;
+        grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+        gap: var(--ggap, 18px);
+        width: 100%;
+      }
+      .gcard {
+        position: relative;
+        min-width: 0;
+      }
+      .gin {
+        position: relative;
+        height: 100%;
+        min-height: calc(var(--gfs) * 3.4);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 14px 18px 16px;
+        border-radius: 18px;
+        background: var(--card);
+        border: 2px solid var(--hair);
+        box-shadow: 0 14px 30px -24px rgba(0, 0, 0, 0.5);
+      }
+      #stage.dark .gin {
+        background: color-mix(in srgb, var(--second) 80%, var(--ground));
+        border-color: color-mix(in srgb, var(--ground) 18%, var(--second));
+        color: var(--ground);
+      }
+      .vertical .gin {
+        min-height: calc(var(--gfs) * 4.2);
+      }
+      .gin .gn {
+        font-family: 'JetBrainsMono', ui-monospace, monospace;
+        font-size: calc(var(--gfs) * 0.62);
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .gin .gi {
+        font-size: calc(var(--gfs) * 1.3);
+        line-height: 1;
+      }
+      .gin .gt {
+        font-weight: 750;
+        font-size: var(--gfs);
+        line-height: 1.12;
+        overflow-wrap: normal;
+      }
+      .gin .gs {
+        font-size: calc(var(--gfs) * 0.78);
+        font-weight: 650;
+        color: var(--muted);
+      }
+      #stage.dark .gin .gs {
+        color: color-mix(in srgb, var(--ground) 66%, var(--second));
+      }
+      .grid-wrap.focused .gcard:not(.on) .gin {
+        filter: blur(3px);
+        opacity: 0.3;
+        transform: scale(0.95);
+      }
+      .grid-wrap.focused .gcard.on {
+        z-index: 2;
+      }
+      .grid-wrap.focused .gcard.on .gin {
+        border-color: var(--accent);
+        transform: scale(1.05);
+        box-shadow:
+          0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent),
+          0 20px 50px -14px color-mix(in srgb, var(--accent) 70%, transparent);
+      }
+      .gring {
+        position: absolute;
+        inset: -12px;
+        border: 4px solid var(--accent);
+        border-radius: 26px;
+        opacity: 0;
+        pointer-events: none;
+      }
+      /* versus: two sides compared (each a label, a value or a line, a demo), the winner lit, the loser dimmed */
+      .vs-wrap {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: stretch;
+        gap: 30px;
+        width: 100%;
+      }
+      .vertical .vs-wrap {
+        grid-template-columns: 1fr;
+        gap: 22px;
+      }
+      .vs-side {
+        position: relative;
+        min-width: 0;
+      }
+      .vs-in {
+        position: relative;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding: 30px 34px 34px;
+        border-radius: 26px;
+        background: var(--card);
+        border: 3px solid var(--hair);
+        box-shadow: 0 20px 44px -30px rgba(0, 0, 0, 0.55);
+      }
+      #stage.dark .vs-in {
+        background: color-mix(in srgb, var(--second) 80%, var(--ground));
+        border-color: color-mix(in srgb, var(--ground) 18%, var(--second));
+        color: var(--ground);
+      }
+      .vs-in .vl {
+        font-family: 'JetBrainsMono', ui-monospace, monospace;
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      #stage.dark .vs-in .vl {
+        color: color-mix(in srgb, var(--ground) 66%, var(--second));
+      }
+      .vs-in .vv {
+        font-family: var(--display);
+        font-weight: 800;
+        font-size: 104px;
+        line-height: 1;
+        color: var(--main);
+        font-variant-numeric: tabular-nums;
+      }
+      #stage.dark .vs-in .vv {
+        color: var(--ground);
+      }
+      .vs-in .vt {
+        font-size: 36px;
+        line-height: 1.25;
+      }
+      .vs-track {
+        position: relative;
+        height: 92px;
+        border-radius: 46px;
+        background: color-mix(in srgb, var(--hair) 70%, transparent);
+      }
+      .vs-ball {
+        position: absolute;
+        left: 11px;
+        top: 11px;
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 34% 30%, #fff 0 8%, var(--muted) 60%);
+      }
+      .vs-in.win .vs-ball,
+      .vs-side.b .vs-ball {
+        background: radial-gradient(circle at 34% 30%, #fff 0 8%, var(--accent) 60%);
+      }
+      .vs-in.lose .vs-ball {
+        background: radial-gradient(circle at 34% 30%, #fff 0 8%, var(--muted) 60%);
+      }
+      .vs-bar {
+        height: 30px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: color-mix(in srgb, var(--hair) 70%, transparent);
+      }
+      .vs-bar i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--main);
+      }
+      .vs-in.win .vs-bar i {
+        background: var(--accent);
+      }
+      .vs-mid {
+        align-self: center;
+        justify-self: center;
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-family: var(--display);
+        font-weight: 800;
+        font-size: 40px;
+        background: var(--accent);
+        color: var(--second);
+      }
+      .vertical .vs-mid {
+        width: 80px;
+        height: 80px;
+        font-size: 34px;
+      }
+      .vs-in.win {
+        border-color: var(--accent);
+        box-shadow:
+          0 0 0 5px color-mix(in srgb, var(--accent) 26%, transparent),
+          0 24px 60px -16px color-mix(in srgb, var(--accent) 65%, transparent);
+      }
+      .vs-in.lose {
+        opacity: 0.55;
+        filter: saturate(0.35);
+      }
+      .vs-badge {
+        position: absolute;
+        top: -22px;
+        right: -18px;
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-size: 36px;
+        font-weight: 800;
+        background: var(--good);
+        color: #fff;
+        border: 4px solid var(--paper);
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute">
+      <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="7" />
+        <feDisplacementMap in="SourceGraphic" scale="9" />
+      </filter>
+      <filter id="wobble-soft" x="-2%" y="-10%" width="104%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.008" numOctaves="1" seed="3" />
+        <feDisplacementMap in="SourceGraphic" scale="5" />
+      </filter>
+    </svg>
+    <div id="stage"></div>
+    <script>
+      /*DOODLES*/
+    </script>
+    <script>
+      /*SCENES*/
+    </script>
+    <script>
+      /*SCREENS*/
+    </script>
+    <script>
+      window.LOGO = '__LOGO__'
+      window.YTICON = '__YTICON__'
+    </script>
+    <script>
+      ;(function () {
+        const stage = document.getElementById('stage')
+        const esc = (s) =>
+          String(s ?? '').replace(
+            /[&<>"]/g,
+            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
+          )
+        const rich = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+        const withHl = (text, hl) => {
+          const t = String(text ?? '')
+          const i = hl ? t.indexOf(hl) : -1
+          return i < 0
+            ? rich(t)
+            : rich(t.slice(0, i)) +
+                '<span class="hl">' +
+                rich(hl) +
+                '</span>' +
+                rich(t.slice(i + hl.length))
+        }
+        const el = (tag, cls, parent, html) => {
+          const e = document.createElement(tag)
+          if (cls) e.className = cls
+          if (html != null) e.innerHTML = html
+          if (parent) parent.appendChild(e)
+          return e
+        }
+        let fitTargets = []
+        let mustFit = []
+        let speech = []
+        let A = [] // Web Animations of the slide on screen (window.anim)
+        let ticks = [] // per-frame callbacks (count-ups)
+
+        // a highlight's 0.06em side padding pokes past the heading when it ends (or starts) the widest
+        // line; that sliver isn't overflow, so the width checks allow it
+        const hlSlack = (h) =>
+          h.querySelector('.hl') ? Math.ceil(parseFloat(h.style.fontSize) * 0.12) : 0
+        // shrink a heading until its box stops overflowing
+        const fit = (h, start, min) => {
+          let s = start
+          h.style.fontSize = s + 'px'
+          fitTargets.push({ h, min })
+          const box = h.closest('.box')
+          while (
+            s > min &&
+            (box.scrollHeight > box.clientHeight + 1 ||
+              h.scrollWidth > h.clientWidth + 1 + hlSlack(h))
+          ) {
+            s -= 4
+            h.style.fontSize = s + 'px'
+          }
+        }
+
+        // doodles come from assets/doodles.js, inlined by the renderer in the script tag above
+        const doodle = (name) => (window.doodle ? window.doodle(name) : '')
+
+        // a Short (html.vertical, 1080×1920): pictures keep their 1920×1080 drawing, scaled into a band
+        const vertical = () => document.documentElement.classList.contains('vertical')
+        const PICTURE = ['scene', 'illustration', 'flow']
+        // after show() has built the slide: everything but the text box and the chrome moves into one
+        // 1920×1080 .frame16. Pictures: scaled to 0.8 (the middle ~70 % shows; `focus` = the x in the
+        // 1920 frame to centre on) or, with `fit: true` (and always for flow), to the full width; a band under
+        // the text, or centred without text. Other layouts' extras (particles) cover the whole frame.
+        const frameVertical = (S, layout, box) => {
+          const chrome = new Set([
+            box,
+            ...stage.querySelectorAll(':scope > .label, :scope > .brand, :scope > .progress')
+          ])
+          const kids = [...stage.children].filter((c) => !chrome.has(c))
+          if (!kids.length) return
+          const pic = PICTURE.includes(layout)
+          const k = pic ? (S.fit || layout === 'flow' ? 1080 / 1920 : 0.8) : 1920 / 1080
+          const w = 1920 * k
+          const h = 1080 * k
+          const left = Math.min(0, Math.max(1080 - w, 540 - (S.focus ?? 960) * k))
+          const top = !pic ? 0 : S.text || S.title ? 600 : Math.round((1920 - h) / 2)
+          const f = el('div', 'frame16')
+          f.style.left = left.toFixed(1) + 'px'
+          f.style.top = top + 'px'
+          f.style.transform = `scale(${k})`
+          stage.insertBefore(f, stage.firstChild)
+          for (const c of kids) f.appendChild(c)
+        }
+
+        // ---------- illustrated worlds: particles, marks, camera ----------
+        // deterministic noise, seeded from the slide, so a slide renders the same every time
+        const seeded = (str) => {
+          let h = 2166136261
+          for (const c of String(str)) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
+          let s = (h >>> 0) % 2147483646 || 1
+          return () => {
+            s = (s * 16807) % 2147483647
+            return (s - 1) / 2147483646
+          }
+        }
+        // particles: built by show() (the still shows them), moved by anim() (fxParts: element + keyframes)
+        let fxParts = []
+        const FX = {
+          // n, then one particle: [css, keyframes, duration ms]; `p` = where in its cycle it starts
+          snow: [
+            70,
+            (r, i) => {
+              const z = r()
+              const size = 4 + z * 9
+              const x = r() * 1920
+              const sway = (r() - 0.5) * 120
+              return [
+                {
+                  left: x + 'px',
+                  top: '-20px',
+                  width: size + 'px',
+                  height: size + 'px',
+                  background: '#fff',
+                  opacity: 0.55 + z * 0.4,
+                  filter: z > 0.75 ? 'blur(2px)' : ''
+                },
+                [
+                  { transform: 'translate(0, 0)' },
+                  { transform: `translate(${sway}px, 560px)` },
+                  { transform: 'translate(0, 1120px)' }
+                ],
+                (16000 - z * 7000) | 0
+              ]
+            }
+          ],
+          dust: [
+            45,
+            (r) => {
+              const size = 2 + r() * 4
+              return [
+                {
+                  left: r() * 1920 + 'px',
+                  top: 200 + r() * 880 + 'px',
+                  width: size + 'px',
+                  height: size + 'px',
+                  background: 'color-mix(in srgb, var(--accent) 35%, #fff)',
+                  boxShadow: '0 0 8px color-mix(in srgb, var(--accent) 50%, #fff)'
+                },
+                [
+                  { opacity: 0, transform: 'translate(0, 0)' },
+                  {
+                    opacity: 0.8,
+                    transform: `translate(${(r() - 0.5) * 60}px, -90px)`,
+                    offset: 0.5
+                  },
+                  { opacity: 0, transform: `translate(${(r() - 0.5) * 60}px, -200px)` }
+                ],
+                (8000 + r() * 6000) | 0
+              ]
+            }
+          ],
+          bokeh: [
+            14,
+            (r) => {
+              const size = 60 + r() * 140
+              return [
+                {
+                  left: r() * 1920 - size / 2 + 'px',
+                  top: r() * 1080 - size / 2 + 'px',
+                  width: size + 'px',
+                  height: size + 'px',
+                  background: r() < 0.3 ? 'color-mix(in srgb, var(--accent) 50%, #fff)' : '#fff',
+                  filter: 'blur(14px)'
+                },
+                [
+                  { opacity: 0.06, transform: 'translate(0, 0)' },
+                  {
+                    opacity: 0.2,
+                    transform: `translate(${(r() - 0.5) * 160}px, ${(r() - 0.5) * 60}px)`
+                  },
+                  { opacity: 0.06, transform: 'translate(0, 0)' }
+                ],
+                (14000 + r() * 8000) | 0
+              ]
+            }
+          ],
+          stars: [
+            60,
+            (r) => {
+              const size = 2 + r() * 3
+              return [
+                {
+                  left: r() * 1920 + 'px',
+                  top: r() * 700 + 'px',
+                  width: size + 'px',
+                  height: size + 'px',
+                  background: '#fff',
+                  boxShadow: '0 0 6px #fff'
+                },
+                [{ opacity: 1 }, { opacity: 0.15 }, { opacity: 1 }],
+                (2000 + r() * 3000) | 0
+              ]
+            }
+          ],
+          sparkle: [
+            12,
+            (r) => {
+              const size = 26 + r() * 30
+              return [
+                {
+                  left: 120 + r() * 1680 + 'px',
+                  top: 80 + r() * 800 + 'px',
+                  width: size + 'px',
+                  height: size + 'px',
+                  background: 'color-mix(in srgb, var(--accent) 45%, #fff)',
+                  filter: 'drop-shadow(0 0 6px #fff)'
+                },
+                [
+                  { opacity: 0, transform: 'scale(.2) rotate(0deg)' },
+                  { opacity: 1, transform: 'scale(1) rotate(45deg)', offset: 0.3 },
+                  { opacity: 0, transform: 'scale(.2) rotate(90deg)', offset: 0.6 },
+                  { opacity: 0, transform: 'scale(.2) rotate(90deg)' }
+                ],
+                (2400 + r() * 2000) | 0,
+                'sparkle'
+              ]
+            }
+          ],
+          rain: [
+            110,
+            (r) => {
+              const h = 30 + r() * 30
+              return [
+                {
+                  left: r() * 2100 - 90 + 'px',
+                  top: -60 + 'px',
+                  width: '3px',
+                  height: h + 'px',
+                  background: 'rgba(255,255,255,.45)',
+                  rotate: '12deg'
+                },
+                [{ transform: 'translate(0, 0)' }, { transform: 'translate(-240px, 1180px)' }],
+                (650 + r() * 400) | 0,
+                'rain'
+              ]
+            }
+          ],
+          embers: [
+            30,
+            (r) => {
+              const size = 3 + r() * 5
+              return [
+                {
+                  left: r() * 1920 + 'px',
+                  top: 700 + r() * 420 + 'px',
+                  width: size + 'px',
+                  height: size + 'px',
+                  background: 'var(--accent)',
+                  boxShadow: '0 0 12px var(--accent)'
+                },
+                [
+                  { opacity: 0, transform: 'translate(0, 0)' },
+                  {
+                    opacity: 1,
+                    transform: `translate(${(r() - 0.5) * 80}px, -200px)`,
+                    offset: 0.3
+                  },
+                  {
+                    opacity: 0.4,
+                    transform: `translate(${(r() - 0.5) * 160}px, -460px)`,
+                    offset: 0.7
+                  },
+                  { opacity: 0, transform: `translate(${(r() - 0.5) * 200}px, -640px)` }
+                ],
+                (4000 + r() * 4000) | 0
+              ]
+            }
+          ]
+        }
+        const fxKinds = (S) =>
+          (Array.isArray(S.fx) ? S.fx : String(S.fx || '').split(/[\s,]+/)).filter((k) => FX[k])
+        const buildFx = (S, before) => {
+          const wrap = el('div', 'fx')
+          stage.insertBefore(wrap, before)
+          const r = seeded(JSON.stringify([S.fx, S.prompt, S.text, S.bg]))
+          fxParts = []
+          for (const kind of fxKinds(S)) {
+            const [n, make] = FX[kind]
+            for (let i = 0; i < n; i++) {
+              const [css, kf, dur, cls] = make(r, i)
+              const e = el('i', cls || '', wrap)
+              Object.assign(e.style, css)
+              const p = r()
+              fxParts.push({ e, kf, dur, p })
+              // the still: the particle where its cycle starts at t = 0
+              const a = e.animate(kf, { duration: dur, fill: 'both' })
+              a.currentTime = p * dur
+              e.dataset.still = JSON.stringify(
+                Object.fromEntries(['opacity', 'transform'].map((k) => [k, getComputedStyle(e)[k]]))
+              )
+              a.cancel()
+              Object.assign(e.style, JSON.parse(e.dataset.still))
+            }
+          }
+        }
+
+        // marks: pins, rings, glowing paths, arrows, tags drawn over the picture (coordinates in the 1920×1080
+        // frame), on the camera layer of the picture they point at, so they stick to it while the camera moves
+        let markIssues = []
+        const buildMarks = (S, layout) => {
+          markIssues = []
+          const world = stage.querySelector('.world')
+          const backDepth = world ? (world.querySelector('.layer')?.dataset.depth ?? '1') : '1'
+          const layer = el('div', 'layer marks')
+          layer.dataset.depth = S.marksDepth ?? backDepth
+          if (world) world.insertBefore(layer, world.querySelector(':scope > svg.scene'))
+          else
+            stage.insertBefore(
+              layer,
+              stage.querySelector('svg.scene')?.nextSibling || stage.firstChild
+            )
+          let svg = ''
+          const tags = []
+          const color = (m) => m.color || 'var(--accent)'
+          const inside = (x, y, what) => {
+            if (!(x >= 0 && x <= 1920 && y >= 0 && y <= 1080))
+              markIssues.push(`${what} at [${x}, ${y}] is off the 1920×1080 frame`)
+          }
+          S.marks.forEach((m, i) => {
+            const glow = `filter="drop-shadow(0 0 10px ${color(m)})"`
+            if (m.pin) {
+              const [x, y] = m.pin
+              inside(x, y, 'pin')
+              svg +=
+                `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="0" rx="24" ry="8" fill="rgba(0,0,0,.28)"/>` +
+                `<g class="mk" data-mk="pin"><path d="M0 0 C-14 -26 -40 -44 -40 -74 A40 40 0 1 1 40 -74 C40 -44 14 -26 0 0 Z" style="fill:${color(m)}"/>` +
+                `<circle cx="0" cy="-74" r="17" fill="#fff"/></g></g>`
+              if (m.label) tags.push({ x, y: y + 18, text: m.label, pin: true })
+            } else if (m.ring) {
+              const [x, y] = m.ring
+              const R = m.r || 120
+              inside(x, y, 'ring')
+              svg +=
+                `<g class="mk" data-mk="ring"><circle cx="${x}" cy="${y}" r="${R}" style="fill:${color(m)};fill-opacity:.12;stroke:${color(m)};stroke-width:8" ${glow}/>` +
+                `<circle class="mk-pulse" cx="${x}" cy="${y}" r="${R}" style="fill:none;stroke:${color(m)};stroke-width:5"/></g>`
+            } else if (m.path) {
+              svg += `<g class="mk" data-mk="path"><path class="mk-line" d="${esc(m.path)}" style="fill:none;stroke:${color(m)};stroke-width:${m.width || 10};stroke-linecap:round;stroke-linejoin:round" ${glow}/></g>`
+            } else if (m.arrow) {
+              const [[x1, y1], [x2, y2]] = m.arrow
+              inside(x1, y1, 'arrow start')
+              inside(x2, y2, 'arrow end')
+              const bend = m.bend ?? 0.22
+              const cx = (x1 + x2) / 2 - (y2 - y1) * bend
+              const cy = (y1 + y2) / 2 + (x2 - x1) * bend
+              const ang = (Math.atan2(y2 - cy, x2 - cx) * 180) / Math.PI
+              svg +=
+                `<g class="mk" data-mk="arrow"><path class="mk-line" d="M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}" style="fill:none;stroke:${color(m)};stroke-width:${m.width || 10};stroke-linecap:round" ${glow}/>` +
+                `<g transform="translate(${x2} ${y2}) rotate(${ang.toFixed(1)})"><path class="mk-head" d="M6 0 L-34 -22 L-26 0 L-34 22 Z" style="fill:${color(m)}"/></g></g>`
+            } else if (m.tag) {
+              const [x, y] = m.tag
+              inside(x, y, 'tag')
+              tags.push({ x, y, text: m.text || '' })
+            }
+          })
+          layer.innerHTML = `<svg class="mk-svg" viewBox="0 0 1920 1080">${svg}</svg>`
+          for (const t of tags) {
+            const d = el('div', 'mk-tag mk' + (t.pin ? ' on-pin' : ''), layer, rich(t.text))
+            d.dataset.mk = 'tag'
+            d.style.left = t.x + 'px'
+            d.style.top = t.y + 'px'
+          }
+        }
+
+        // camera: one slow move over the whole slide, applied to every depth layer ([data-depth]); near layers
+        // move more than far ones (parallax). Moves are in px of content motion at depth 1.
+        const MOVES = {
+          push: { zoom: [1, 1.1] },
+          pull: { zoom: [1.1, 1] },
+          'pan-right': { x: [70, -70] },
+          'pan-left': { x: [-70, 70] },
+          rise: { y: [-45, 45] },
+          sink: { y: [45, -45] },
+          drift: { zoom: [1, 1.05], x: [24, -24] }
+        }
+        const cameraOf = (S) => {
+          let c = S._camera
+          if (c == null || c === false || c === 'none' || c === 'off') return null
+          if (c === 'auto' || c === true) {
+            const layered =
+              S.layout === 'illustration' ||
+              ((S.layout === 'scene' || S.layout === 'flow') &&
+                window.sceneIsLayered &&
+                window.sceneIsLayered(S))
+            if (!layered) return null
+            c = 'drift'
+          }
+          if (typeof c === 'string') return MOVES[c] || null
+          // {"to": [x, y], "zoom": 1.3} pushes toward a point; or {zoom: [a, b], x: [a, b], y: [a, b], at: [x, y]}
+          if (c.to) return { zoom: [1, c.zoom || 1.25], at: c.to }
+          return c
+        }
+        const cameraFrames = (c, k) => {
+          const z = c.zoom || [1, 1]
+          const xs = c.x || [0, 0]
+          const ys = c.y || [0, 0]
+          const at = c.at || [960, 540]
+          const fx = Math.min(1680, Math.max(240, at[0]))
+          const fy = Math.min(920, Math.max(160, at[1]))
+          const poses = [0, 1].map((i) => ({
+            s: 1 + (Math.max(1, z[i]) - 1) * k,
+            px: xs[i] * k,
+            py: ys[i] * k
+          }))
+          // extra zoom so the layer always covers the frame while it moves
+          const need = (p) =>
+            Math.max(0, p.px / fx, -p.px / (1920 - fx), p.py / fy, -p.py / (1080 - fy))
+          const over = Math.max(...poses.map((p) => Math.max(0, need(p) - (p.s - 1)))) + 0.004
+          return poses.map((p) => ({
+            transform: `translate(${(fx + p.px).toFixed(2)}px, ${(fy + p.py).toFixed(2)}px) scale(${(p.s + over).toFixed(4)}) translate(${-fx}px, ${-fy}px)`
+          }))
+        }
+
+        // ---------- flow: boxes and arrows, laid out from `nodes` + `links` ----------
+        // shape "auto" ranks the nodes along the arrows (chains, branches, merges; `direction` row | column),
+        // "cycle" puts them on a loop, "hub" puts the first one in the middle and the rest around it.
+        let flowIssues = []
+        const buildFlow = (S, y0) => {
+          flowIssues = []
+          const nodes = (S.nodes || [])
+            .map((n) => (typeof n === 'string' ? { text: n } : { ...n }))
+            .map((n, i) => ({ ...n, id: String(n.id ?? i), i }))
+          if (!nodes.length) return
+          if (nodes.length > 7)
+            flowIssues.push('a flow takes at most 7 nodes: split it or merge some')
+          const idx = Object.fromEntries(nodes.map((n) => [n.id, n.i]))
+          const shape = S.shape || 'auto'
+          const chain = (list) => list.slice(1).map((n, i) => [list[i].id, n.id])
+          const raw =
+            S.links ||
+            (shape === 'hub'
+              ? nodes.slice(1).map((n) => [nodes[0].id, n.id])
+              : shape === 'cycle'
+                ? nodes.map((n, i) => [n.id, nodes[(i + 1) % nodes.length].id])
+                : chain(nodes))
+          const links = raw
+            .map((l) => (Array.isArray(l) ? { from: l[0], to: l[1], label: l[2] } : { ...l }))
+            .map((l) => ({ ...l, from: String(l.from), to: String(l.to) }))
+            .filter((l) => {
+              const ok = idx[l.from] != null && idx[l.to] != null
+              if (!ok)
+                flowIssues.push(`a link names a node that doesn't exist: ${l.from} → ${l.to}`)
+              return ok
+            })
+          const vis = S.visible != null ? S.visible : nodes.length
+          const cur = S.current != null ? S.current : -1
+          const on = new Set((S.on || []).map(String))
+          const X0 = 130
+          const X1 = 1790
+          const Y1 = 1000
+          const W = X1 - X0
+          const H = Y1 - y0
+          const col = S.direction === 'column'
+
+          // centres and card widths
+          const pos = []
+          let cw = 360
+          if (shape === 'cycle' || shape === 'hub') {
+            const ring = shape === 'hub' ? nodes.slice(1) : nodes
+            const n = ring.length
+            cw = Math.min(380, Math.max(240, (W * 0.9) / Math.max(3, Math.ceil(n / 2) + 1) - 40))
+            const cx = (X0 + X1) / 2
+            const cy = (y0 + Y1) / 2
+            const rx = W / 2 - cw / 2 - 10
+            const ry = H / 2 - 80
+            ring.forEach((nd, k) => {
+              const a = -Math.PI / 2 + (2 * Math.PI * k) / n
+              pos[nd.i] = [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]
+            })
+            if (shape === 'hub') pos[0] = [cx, cy]
+          } else {
+            // rank = longest path along forward links (in list order); a link back up the list is a loop-back
+            const rank = nodes.map(() => 0)
+            for (let pass = 0; pass < nodes.length; pass++)
+              for (const l of links)
+                if (idx[l.from] < idx[l.to])
+                  rank[idx[l.to]] = Math.max(rank[idx[l.to]], rank[idx[l.from]] + 1)
+            const R = Math.max(...rank) + 1
+            const byRank = Array.from({ length: R }, () => [])
+            nodes.forEach((nd) => byRank[rank[nd.i]].push(nd.i))
+            const most = Math.max(...byRank.map((r) => r.length))
+            // the gap left for an arrow shrinks with the number of ranks, so 6–7 boxes in a row stay readable
+            const slot = W / R
+            const gap = R > 1 ? Math.max(60, Math.min(170, slot * 0.35)) : 0
+            cw = col ? Math.min(560, W / most - 70) : Math.max(140, Math.min(460, slot - gap))
+            byRank.forEach((list, r) =>
+              list.forEach((i, k) => {
+                const main = (r + 0.5) / R
+                const cross = (k + 0.5) / list.length
+                pos[i] = col ? [X0 + cross * W, y0 + main * H] : [X0 + main * W, y0 + cross * H]
+              })
+            )
+          }
+
+          // cards (measured, so arrows can attach to their edges)
+          const rects = []
+          const cards = nodes.map((nd) => {
+            const hub = shape === 'hub' && nd.i === 0
+            const c = el(
+              'div',
+              'fnode card' +
+                (hub ? ' hub' : '') +
+                (nd.tone === 'dark' ? ' dark' : '') +
+                (nd.tone === 'accent' || on.has(nd.id) || nd.i === cur || hub ? ' on' : '') +
+                (nd.i >= vis ? ' hidden' : ''),
+              stage
+            )
+            c.dataset.i = nd.i
+            const w = hub ? Math.min(460, cw + 80) : cw
+            c.style.width = w + 'px'
+            const tight = w < 260
+            if (tight) c.classList.add('tight')
+            const t = el('div', 'ft', c, rich(nd.text))
+            if (nd.sub) el('div', 'fs', c, rich(nd.sub))
+            // fit: 40px down to 26px, at most ~3 lines
+            let fs = hub ? 60 : 52
+            t.style.fontSize = fs + 'px'
+            const minFs = tight ? 22 : 30
+            while (fs > minFs && (c.scrollHeight > 260 || t.scrollWidth > t.clientWidth + 1)) {
+              fs -= 2
+              t.style.fontSize = fs + 'px'
+            }
+            if (c.scrollHeight > 280)
+              flowIssues.push(`node "${nd.text}" is too long for its box: shorten it (≤ 5 words)`)
+            // a single word wider than the box would spill over its edges even at the smallest size
+            if (t.scrollWidth > t.clientWidth + 1)
+              flowIssues.push(
+                `node "${nd.text}" has a word wider than its box: shorter words, or fewer nodes in a row`
+              )
+            const h = c.offsetHeight
+            const [x, y] = pos[nd.i]
+            c.style.left = Math.round(x - w / 2) + 'px'
+            c.style.top = Math.round(y - h / 2) + 'px'
+            rects[nd.i] = { x: x - w / 2, y: y - h / 2, w, h, cx: x, cy: y }
+            return c
+          })
+          // one text size for every box (the smallest any box needed; the hub keeps its own), so a row reads
+          // evenly; the boxes are re-centred on their new heights
+          const ring = cards.filter((c) => !c.classList.contains('hub'))
+          const common = Math.min(
+            ...ring.map((c) => parseFloat(c.querySelector('.ft').style.fontSize))
+          )
+          ring.forEach((c) => {
+            c.querySelector('.ft').style.fontSize = common + 'px'
+            const r = rects[Number(c.dataset.i)]
+            r.h = c.offsetHeight
+            r.y = r.cy - r.h / 2
+            c.style.top = Math.round(r.y) + 'px'
+          })
+          // crowding: overlapping cards or cards off the frame
+          rects.forEach((a, i) => {
+            if (a.x < 40 || a.x + a.w > 1880 || a.y < y0 - 40 || a.y + a.h > 1060)
+              flowIssues.push(
+                `node "${nodes[i].text}" runs off the frame: fewer nodes or shorter text`
+              )
+            rects.forEach((b, j) => {
+              if (
+                j > i &&
+                a.x < b.x + b.w + 12 &&
+                b.x < a.x + a.w + 12 &&
+                a.y < b.y + b.h + 12 &&
+                b.y < a.y + a.h + 12
+              )
+                flowIssues.push('two nodes overlap: fewer nodes per column, or shorter text')
+            })
+          })
+
+          // arrows: side to side between ranks, centre-to-centre (clipped at the card edges) otherwise
+          const clip = (r, dx, dy, pad = 16) => {
+            const t = Math.min(
+              (r.w / 2 + pad) / Math.max(Math.abs(dx), 1e-6),
+              (r.h / 2 + pad) / Math.max(Math.abs(dy), 1e-6)
+            )
+            return [r.cx + dx * t, r.cy + dy * t]
+          }
+          let svg = ''
+          const labels = []
+          const dots = []
+          const arrows = S.arrows !== false
+          links.forEach((l, k) => {
+            const a = rects[idx[l.from]]
+            const b = rects[idx[l.to]]
+            const shown = idx[l.from] < vis && idx[l.to] < vis
+            let p0, c1, c2, p1
+            const forward = shape === 'auto' && idx[l.from] < idx[l.to]
+            if (forward && !col && b.cx - a.cx > 40) {
+              p0 = [a.x + a.w + 14, a.cy]
+              p1 = [b.x - (arrows ? 30 : 14), b.cy]
+              const m = (p1[0] - p0[0]) / 2
+              c1 = [p0[0] + m, p0[1]]
+              c2 = [p1[0] - m, p1[1]]
+            } else if (forward && col && b.cy - a.cy > 40) {
+              p0 = [a.cx, a.y + a.h + 14]
+              p1 = [b.cx, b.y - (arrows ? 30 : 14)]
+              const m = (p1[1] - p0[1]) / 2
+              c1 = [p0[0], p0[1] + m]
+              c2 = [p1[0], p1[1] - m]
+            } else if (shape === 'auto') {
+              // a loop back: arc over the top (row) or round the side (column)
+              p0 = col ? [a.x + a.w + 14, a.cy] : [a.cx, a.y - 14]
+              p1 = col ? [b.x + b.w + (arrows ? 30 : 14), b.cy] : [b.cx, b.y - (arrows ? 30 : 14)]
+              const lift = 150
+              c1 = col ? [p0[0] + lift, p0[1]] : [p0[0], p0[1] - lift]
+              c2 = col ? [p1[0] + lift, p1[1]] : [p1[0], p1[1] - lift]
+            } else {
+              const dx = b.cx - a.cx
+              const dy = b.cy - a.cy
+              const len = Math.hypot(dx, dy) || 1
+              p0 = clip(a, dx, dy)
+              p1 = clip(b, -dx, -dy, arrows ? 30 : 16)
+              // a cycle bows outward, away from the middle; a hub's spokes stay straight
+              const bow = shape === 'cycle' ? 0.18 * len : 0
+              const mx = (p0[0] + p1[0]) / 2
+              const my = (p0[1] + p1[1]) / 2
+              const ox = mx - (X0 + X1) / 2
+              const oy = my - (y0 + Y1) / 2
+              const ol = Math.hypot(ox, oy) || 1
+              const ctl = [mx + (ox / ol) * bow, my + (oy / ol) * bow]
+              c1 = ctl
+              c2 = ctl
+            }
+            const d = `M${p0[0].toFixed(1)} ${p0[1].toFixed(1)} C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p1[0].toFixed(1)} ${p1[1].toFixed(1)}`
+            const ang = (Math.atan2(p1[1] - c2[1], p1[0] - c2[0]) * 180) / Math.PI
+            svg +=
+              `<g class="fl-link" data-k="${k}" data-from="${idx[l.from]}" data-to="${idx[l.to]}" style="${shown ? '' : 'visibility:hidden'}">` +
+              `<path class="fl-line" d="${d}"${l.dashed ? ' stroke-dasharray="16 14"' : ''}/>` +
+              (arrows
+                ? `<g transform="translate(${p1[0].toFixed(1)} ${p1[1].toFixed(1)}) rotate(${ang.toFixed(1)})"><path class="fl-head" d="M18 0 L-14 -17 L-6 0 L-14 17 Z"/></g>`
+                : '') +
+              `</g>`
+            // the label sits on the curve's midpoint
+            const bz = (t, i) =>
+              (1 - t) ** 3 * p0[i] +
+              3 * (1 - t) ** 2 * t * c1[i] +
+              3 * (1 - t) * t * t * c2[i] +
+              t ** 3 * p1[i]
+            if (l.label) {
+              // on a flat arrow the label floats just above it, so it never sits between two boxes
+              const flat = Math.abs(p1[1] - p0[1]) < 60 && Math.abs(p1[0] - p0[0]) > 60
+              labels.push({
+                x: bz(0.5, 0),
+                y: bz(0.5, 1) - (flat ? 40 : 0),
+                text: l.label,
+                k,
+                shown
+              })
+            }
+            if (shown && S.dots !== false) dots.push({ d, k })
+          })
+          const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+          svgEl.setAttribute('class', 'flow')
+          svgEl.setAttribute('viewBox', '0 0 1920 1080')
+          svgEl.innerHTML = svg
+          stage.insertBefore(svgEl, cards[0])
+          for (const lb of labels) {
+            const e = el('div', 'flabel' + (lb.shown ? '' : ' hidden'), stage, rich(lb.text))
+            e.dataset.k = lb.k
+            e.style.left = lb.x + 'px'
+            e.style.top = lb.y + 'px'
+          }
+          for (const dt of dots) {
+            const e = el('div', 'fdot', stage)
+            e.dataset.k = dt.k
+            e.style.offsetPath = `path('${dt.d}')`
+          }
+        }
+
+        // speech bubbles over the cast, on a near camera layer so they travel with the characters
+        const bubbles = (cast) => {
+          const said = cast.filter((c) => c.say)
+          if (!said.length) return
+          const wrap = el('div', 'plxdom', stage)
+          wrap.dataset.depth = '1'
+          for (const c of said) {
+            const b = el('div', 'speech', wrap, rich(c.say))
+            b.style.left = Math.min(1640, Math.max(280, c.x)) + 'px'
+            b.style.bottom = Math.round(1080 - c.headTop + 34) + 'px'
+            speech.push(b)
+          }
+        }
+
+        // ---------- overlays and pins (cue keys `over` / `pin`; scripts/overlays.mjs) ----------
+        // A meter's tone: fixed, or auto from how full it is (red under a third, accent to two thirds, green)
+        const meterTone = (m) => {
+          if (m.tone && m.tone !== 'auto') return m.tone
+          const r = m.value / (m.max || 100)
+          return r < 1 / 3 ? 'bad' : r < 2 / 3 ? 'accent' : 'good'
+        }
+        const pct = (v, max) => Math.max(0, Math.min(100, (v / (max || 100)) * 100))
+        const meterFmt = (m, v) =>
+          (m.prefix || '') +
+          v.toFixed(Number.isInteger(m.value) ? 0 : 1) +
+          (m.suffix ?? ((m.max ?? 100) === 100 ? '%' : ''))
+        const meterRow = (m, parent) => {
+          const r = el('div', 'mt-row tone-' + meterTone(m), parent)
+          const head = el('div', 'mt-head', r)
+          if (m.icon) el('span', 'ic', head, esc(m.icon))
+          el('span', 'mt-label', head, rich(m.label || ''))
+          el('span', 'mt-val', head, esc(meterFmt(m, m.value)))
+          el('i', '', el('div', 'mt-bar', r)).style.width = pct(m.value, m.max) + '%'
+          r._m = m
+          return r
+        }
+        const overItem = (o, parent) => {
+          let e = null
+          if (o.type === 'sticker') {
+            e = el(
+              'div',
+              'ov ov-sticker',
+              parent,
+              '<b>' + rich(o.text) + '</b>' + (o.sub ? '<small>' + rich(o.sub) + '</small>' : '')
+            )
+            if (o.tilt != null) e.style.setProperty('--tilt', Number(o.tilt) + 'deg')
+          } else if (o.type === 'chip')
+            e = el(
+              'div',
+              'ov ov-chip',
+              parent,
+              (o.icon ? '<span class="ic">' + esc(o.icon) + '</span>' : '') + rich(o.text)
+            )
+          else if (o.type === 'card')
+            e = el(
+              'div',
+              'ov ov-card',
+              parent,
+              (o.icon ? '<div class="ic">' + esc(o.icon) + '</div>' : '') +
+                '<div>' +
+                (o.title ? '<div class="ct">' + rich(o.title) + '</div>' : '') +
+                (o.text ? '<div class="cx">' + rich(o.text) + '</div>' : '') +
+                '</div>'
+            )
+          else if (o.type === 'meter') {
+            e = el('div', 'ov ov-meter' + (o.framed ? ' framed' : ''), parent)
+            meterRow(o, e)
+            if (o.vs) meterRow({ max: o.max, suffix: o.suffix, prefix: o.prefix, ...o.vs }, e)
+            if (o.framed) e.style.setProperty('--tone', `var(--${meterTone(o)})`)
+          } else if (o.type === 'steps') {
+            const items = Array.isArray(o.items) ? o.items : []
+            const cur = stepAt(items, o.current)
+            const done = o.done != null ? Number(o.done) : cur
+            e = el('div', 'ov ov-steps', parent)
+            el('span', 'cnt', e, esc(cur + 1 + '/' + items.length))
+            items.forEach((t, i) => {
+              const tick = i < done && i !== cur
+              el(
+                'span',
+                'st' + (i === cur ? ' now' : tick ? ' done' : ''),
+                e,
+                '<span class="n">' +
+                  (tick ? '✓' : i + 1) +
+                  '</span><span class="lb">' +
+                  rich(t) +
+                  '</span>'
+              )
+            })
+            // too wide for the frame: only the current chip keeps its label, then only the current chip
+            const max = vertical() ? 860 : 1100
+            if (e.offsetWidth > max) e.classList.add('compact')
+            if (e.offsetWidth > max) e.classList.add('mini')
+          } else if (o.type === 'character' && window.figure) {
+            const who = !o.who || o.who === 'mascot' ? curMascot : o.who
+            const corner = CORNERS.includes(o.pos) ? o.pos : 'bottom-right'
+            e = el('div', 'ov ov-char c-' + corner, parent, window.figure(who, o.pose).svg)
+            // a pose that changes on this slide: the old one shows until the change (anim crossfades them)
+            if (o._changed && !o._enter && o._from && o._from !== o.pose)
+              e.insertAdjacentHTML(
+                'afterbegin',
+                window.figure(who, o._from).svg.replace('class="fig1"', 'class="fig1 old"')
+              )
+          }
+          if (e) e._o = o
+          return e
+        }
+        // the index of a stepper's current item: a whole number from 0, or an item's label (overlays.mjs)
+        const normTxt = (x) =>
+          String(x ?? '')
+            .normalize('NFD')
+            .replace(/\p{M}/gu, '')
+            .toLowerCase()
+            .replace(/[^\p{L}\p{N}]+/gu, '')
+        const stepAt = (items, v) => {
+          if (Number.isInteger(v)) return Math.max(0, Math.min(items.length - 1, v))
+          const i = items.findIndex((x) => normTxt(x) === normTxt(v))
+          return i < 0 ? 0 : i
+        }
+        const CORNERS = ['bottom-right', 'bottom-left', 'top-right', 'top-left']
+        let curMascot = 'ghost'
+        // the sidekick keeps clear of the slide: its own corner if free, else the next free one; none free (or
+        // the slide already has characters acting in it) = it sits this slide out
+        const seatCharacter = (e) => {
+          if (stage.querySelector('svg.scene .fig')) return e.remove()
+          const sr = stage.getBoundingClientRect()
+          const obstacles = []
+          const add = (x) => {
+            const r = x.getBoundingClientRect()
+            if (r.width > 1 && r.height > 1) obstacles.push(r)
+          }
+          // what's drawn in the content box: a list or a wall counts card by card (the list's own box runs lower)
+          const box = stage.querySelector(':scope > .box')
+          if (box)
+            box
+              .querySelectorAll(':scope > *')
+              .forEach((c) =>
+                c.matches('ol, ul, .grid-wrap, .vs-wrap, .meters')
+                  ? [...c.children].forEach(add)
+                  : add(c)
+              )
+          stage
+            .querySelectorAll(
+              ':scope > .label, :scope > .brand, .hud .stack, .ovl .ov, .speech, .scr-box'
+            )
+            .forEach(add)
+          const pad = 8
+          // the frame as check() sees it: 8 px in, and a Short's column clear of the buttons on the right
+          const fr = {
+            l: sr.left + 8,
+            r: vertical() ? sr.left + 980 : sr.right - 8,
+            t: sr.top + 8,
+            b: sr.bottom - 8
+          }
+          const clear = () => {
+            const r = e.getBoundingClientRect()
+            const inFrame = r.left >= fr.l && r.right <= fr.r && r.top >= fr.t && r.bottom <= fr.b
+            return (
+              inFrame &&
+              obstacles.every(
+                (o) =>
+                  r.right + pad < o.left ||
+                  r.left - pad > o.right ||
+                  r.bottom + pad < o.top ||
+                  r.top - pad > o.bottom
+              )
+            )
+          }
+          const want = CORNERS.includes(e._o.pos) ? e._o.pos : 'bottom-right'
+          // a long video also has the right margin, outside the content box: there, smaller
+          const seats = [
+            want,
+            ...CORNERS.filter((x) => x !== want),
+            ...(vertical() ? [] : ['margin'])
+          ]
+          for (const c of seats) {
+            e.className = 'ov ov-char c-' + c
+            if (clear()) return
+          }
+          e.remove()
+        }
+        // where an overlay goes: a named spot in the frame's safe area, or [x, y] (0–1) of the whole frame
+        const ANCHOR = {
+          center: [0.5, 0.5],
+          top: [0.5, 0],
+          bottom: [0.5, 1],
+          left: [0, 0.5],
+          right: [1, 0.5],
+          'top-left': [0, 0],
+          'top-right': [1, 0],
+          'bottom-left': [0, 1],
+          'bottom-right': [1, 1]
+        }
+        const safeArea = () =>
+          vertical()
+            ? { l: 90, r: 960, t: 230, b: 1220 }
+            : {
+                l: 120,
+                r: 1800,
+                t: 140,
+                b: document.documentElement.classList.contains('capband') ? 880 : 984
+              }
+        const place = (e, pos, R) => {
+          let x, y, ax, ay
+          if (Array.isArray(pos)) {
+            ;[ax, ay] = [0.5, 0.5]
+            x = pos[0] * (vertical() ? 1080 : 1920)
+            y = pos[1] * (vertical() ? 1920 : 1080)
+          } else {
+            ;[ax, ay] = ANCHOR[pos] || ANCHOR.center
+            x = R.l + (R.r - R.l) * ax
+            y = R.t + (R.b - R.t) * ay
+          }
+          e.style.left = x.toFixed(1) + 'px'
+          e.style.top = y.toFixed(1) + 'px'
+          e.style.translate = `${-ax * 100}% ${-ay * 100}%`
+        }
+        // drawn last, over everything and outside a Short's picture band: pins (S._pins, from the renderer, with
+        // what changed on this slide) and this slide's overlays (S._over, each with its time `_at`)
+        const buildOverlays = (S) => {
+          const chars = []
+          if (Array.isArray(S._pins) && S._pins.length) {
+            const hud = el('div', 'hud', stage)
+            const stacks = {}
+            for (const p of S._pins) {
+              if (p.type === 'character') {
+                const e = overItem(p, hud)
+                if (e) chars.push(e)
+                continue
+              }
+              const pos = p.pos === 'bottom' ? 'bottom' : 'top'
+              stacks[pos] = stacks[pos] || el('div', 'stack ' + pos, hud)
+              overItem(p, stacks[pos])
+            }
+          }
+          if (Array.isArray(S._over) && S._over.length) {
+            // overlays keep clear of the pins: the safe area starts under a top stack and ends over a bottom one
+            const R = safeArea()
+            const sr = stage.getBoundingClientRect()
+            const top = stage.querySelector('.hud .stack.top')
+            const bottom = stage.querySelector('.hud .stack.bottom')
+            if (top) R.t = Math.max(R.t, top.getBoundingClientRect().bottom - sr.top + 24)
+            if (bottom) R.b = Math.min(R.b, bottom.getBoundingClientRect().top - sr.top - 24)
+            const ovl = el('div', 'ovl', stage)
+            for (const o of S._over) {
+              const e = overItem(o, ovl)
+              if (e) place(e, o.pos || 'center', R)
+            }
+          }
+          return chars
+        }
+
+        window.show = function (S, C) {
+          A.forEach((a) => a.cancel())
+          A = []
+          ticks = []
+          speech = []
+          markIssues = []
+          flowIssues = []
+          stage.innerHTML = ''
+          fitTargets = []
+          mustFit = []
+          C = C || {}
+          curMascot = C.mascot || 'ghost'
+          const layout = S.layout || 'statement'
+          // a look with theme "mode": "dark" draws every slide dark; `theme: "light"` is then the punch
+          const allDark = (C.theme || {}).mode === 'dark'
+          const dark =
+            (allDark && S.theme !== 'light') ||
+            S.theme === 'dark' ||
+            layout === 'chapter' ||
+            layout === 'subscribe' ||
+            ((layout === 'scene' || (layout === 'flow' && S.bg)) &&
+              !!window.sceneIsDark &&
+              window.sceneIsDark(S))
+          const brand = C.brand !== false
+          const T = C.theme || {}
+          for (const k of ['ground', 'main', 'second', 'accent', 'marker'])
+            if (T[k]) stage.style.setProperty('--' + k, T[k])
+            else stage.style.removeProperty('--' + k)
+          // `paper`: an exact background; walls, floors and hairlines then come from it and the ink, not from main
+          const paperVars = T.paper
+            ? {
+                '--paper-set': T.paper,
+                '--floor-set': `color-mix(in srgb, ${T.paper} 82%, ${T.second || '#111'})`,
+                '--hair-set': `color-mix(in srgb, ${T.paper} 75%, ${T.second || '#111'})`
+              }
+            : {}
+          for (const k of ['--paper-set', '--floor-set', '--hair-set'])
+            if (paperVars[k]) stage.style.setProperty(k, paperVars[k])
+            else stage.style.removeProperty(k)
+          if (C.fonts && C.fonts.display) stage.style.setProperty('--display', C.fonts.display)
+          if (C.fonts && C.fonts.body) stage.style.setProperty('--body', C.fonts.body)
+          // theme "css": a look's own CSS (a string or a list of lines), applied after the built-in styles
+          let themeCss = document.getElementById('theme-css')
+          if (T.css) {
+            if (!themeCss) {
+              themeCss = document.createElement('style')
+              themeCss.id = 'theme-css'
+              document.head.appendChild(themeCss)
+            }
+            themeCss.textContent = Array.isArray(T.css) ? T.css.join('\n') : T.css
+          } else if (themeCss) themeCss.remove()
+          // `outline`: the characters' line width in px (0 = flat, no outlines)
+          if (T.outline != null) stage.style.setProperty('--sc-lw', T.outline + 'px')
+          else stage.style.removeProperty('--sc-lw')
+          const texture = T.texture || 'dots'
+          stage.className =
+            (dark ? 'dark' : '') +
+            (brand ? '' : ' nobrand') +
+            (texture === 'grain'
+              ? ' grain'
+              : texture === 'paint'
+                ? ' paint'
+                : texture === 'soft'
+                  ? ' soft'
+                  : texture === 'none'
+                    ? ' notex'
+                    : '')
+          const plain = layout === 'chapter' || layout === 'end'
+          const logo = brand && window.LOGO && window.LOGO !== '__LOGO__' ? window.LOGO : ''
+          if (!plain) {
+            if (C.label) el('div', 'label', stage, esc(C.label))
+            if (brand)
+              el(
+                'div',
+                'brand',
+                stage,
+                (logo ? '<img src="' + logo + '">' : '') + esc(C.name || '')
+              )
+          }
+          if (brand && C.progress != null)
+            el('div', 'progress', stage).style.width = (C.progress * 100).toFixed(2) + '%'
+          const box = el('div', 'box', stage)
+          const heading = (text, size, min, cls = 'h') => {
+            if (!text) return null
+            const h = el('h1', cls, box, withHl(text, S.highlight))
+            // a Short is watched on a phone: start a quarter bigger (fit() still shrinks it to the column)
+            fit(h, vertical() ? Math.round(size * 1.25) : size, min)
+            return h
+          }
+
+          if (layout === 'statement') {
+            heading(S.text, S.size || 120, 64)
+            if (S.sub) el('div', 'sub', box, rich(S.sub))
+          } else if (layout === 'points') {
+            heading(S.title, 76, 52)
+            const ol = el('ol', 'points' + ((S.points || []).length > 4 ? ' many' : ''), box)
+            ;(S.points || []).forEach((p, i) => {
+              const done = S.done != null && i < S.done
+              const dim = S.current != null && i !== S.current
+              const hidden = S.visible != null && i >= S.visible
+              const li = el(
+                'li',
+                'point card' +
+                  (done ? ' done' : '') +
+                  (dim ? ' dim' : '') +
+                  (hidden ? ' hidden' : ''),
+                ol
+              )
+              li.innerHTML =
+                '<span class="num">' + (done ? '✓' : i + 1) + '</span><span>' + rich(p) + '</span>'
+            })
+            mustFit.push(box)
+          } else if (layout === 'flow') {
+            // optionally over a scene background (a layered world: the camera moves it, not the diagram)
+            if (S.bg && window.scene)
+              stage.insertAdjacentHTML(
+                'afterbegin',
+                window.scene({ ...S, cast: [], props: [] }, { textMode: 'none' }).svg
+              )
+            if (S.title) {
+              box.classList.add(vertical() ? 'vtop' : 'flow-top')
+              if (S.bg) box.classList.add('plate')
+              heading(S.title, 64, 44)
+            }
+            buildFlow(S, S.title ? 300 : 140)
+          } else if (layout === 'number') {
+            heading(S.title, 70, 48)
+            const n = el('div', 'bignum', box)
+            n.innerHTML =
+              (S.from
+                ? '<span class="from">' + esc(S.from) + '</span><span class="arrow">→</span>'
+                : '') +
+              '<span class="to">' +
+              esc(S.value) +
+              '</span>'
+            if (S.label) el('div', 'sub', box, rich(S.label))
+            mustFit.push(box)
+          } else if (layout === 'table') {
+            heading(S.title, 64, 44)
+            const card = el('div', 'card tablecard', box)
+            const rows = S.rows || []
+            card.style.setProperty('--tsize', (S.textSize || (rows.length > 6 ? 28 : 32)) + 'px')
+            const cell = (c) => {
+              const s = String(c ?? '')
+              return /^\[.+\]$/.test(s)
+                ? '<span class="pill">' + esc(s.slice(1, -1)) + '</span>'
+                : rich(s)
+            }
+            card.innerHTML =
+              '<table><thead><tr>' +
+              (S.columns || []).map((c) => '<th>' + esc(c) + '</th>').join('') +
+              '</tr></thead><tbody>' +
+              rows
+                .map(
+                  (r, i) =>
+                    '<tr class="' +
+                    ((S.mark || []).includes(i) ? 'mark' : '') +
+                    ((S.cut || []).includes(i) ? ' cut' : '') +
+                    '">' +
+                    r.map((c) => '<td>' + cell(c) + '</td>').join('') +
+                    '</tr>'
+                )
+                .join('') +
+              '</tbody></table>'
+            if (S.note) el('div', 'note', box, rich(S.note))
+            mustFit.push(box)
+          } else if (layout === 'doc') {
+            heading(S.title, 60, 44)
+            const card = el('div', 'card doc', box)
+            const lines = S.lines || []
+            card.style.setProperty('--dsize', (S.textSize || (lines.length > 9 ? 28 : 34)) + 'px')
+            const on = S.on || []
+            card.innerHTML =
+              '<div class="bar"><i></i><i></i><i></i><span>' +
+              esc(S.file || '') +
+              '</span></div><pre>' +
+              lines
+                .map(
+                  (l, i) =>
+                    '<span class="ln">' +
+                    (on.length
+                      ? '<span class="' +
+                        (on.includes(i) ? 'on' : 'off') +
+                        '">' +
+                        (esc(l) || ' ') +
+                        '</span>'
+                      : esc(l) || ' ') +
+                    '</span>'
+                )
+                .join('') +
+              '</pre>'
+            mustFit.push(box)
+          } else if (layout === 'fields') {
+            heading(S.title, 60, 44)
+            const card = el('div', 'card fields', box)
+            for (const f of S.fields || []) {
+              const row = el('div', 'field', card)
+              row.innerHTML =
+                '<span class="k">' +
+                esc(f.k) +
+                '</span><span>' +
+                rich(f.v) +
+                '</span>' +
+                (f.n
+                  ? '<span class="n' + (f.bad ? ' bad' : '') + '">' + esc(f.n) + '</span>'
+                  : '<span></span>')
+            }
+            if (S.note) el('div', 'note', box, rich(S.note))
+            mustFit.push(box)
+          } else if (layout === 'chat') {
+            heading(S.title, 60, 44)
+            const card = el('div', 'card chat', box)
+            for (const b of S.bubbles || [])
+              el('div', 'bubble ' + (b.role === 'user' ? 'user' : 'ai'), card, rich(b.text))
+            if (S.note) el('div', 'note', box, rich(S.note))
+            mustFit.push(box)
+          } else if (layout === 'image') {
+            heading(S.title, 56, 40)
+            const w = el('div', 'imgwrap', box)
+            const img = el('img', '', w)
+            img.src = S._src || ''
+            img.alt = S.alt || ''
+            if (S.caption) el('div', 'caption', box, rich(S.caption))
+          } else if (layout === 'screen' || layout === 'mock') {
+            // a product screen: a real screenshot, or a UI recreated in the look (assets/screens.js)
+            box.classList.add('scr-box')
+            heading(S.title, 60, 40)
+            const cs = getComputedStyle(stage)
+            if (window.screens)
+              window.screens.build(S, box, {
+                lang: C.lang || 'en',
+                vertical: vertical(),
+                treat: C.treat,
+                second: (T.second || cs.getPropertyValue('--second')).trim(),
+                ground: (T.ground || cs.getPropertyValue('--ground')).trim()
+              })
+          } else if (layout === 'chapter') {
+            box.classList.add('center')
+            el('div', 'eyebrow', box, esc(S.eyebrow || ''))
+            heading(S.text, 132, 72)
+          } else if (layout === 'point') {
+            if (S.title)
+              el(
+                'div',
+                'of',
+                box,
+                esc(S.title) + (S.of ? ' · ' + S.n + ' ' + (S.ofWord || 'of') + ' ' + S.of : '')
+              )
+            const row = el('div', 'pointbig', box)
+            el('span', 'num', row, esc(S.n ?? ''))
+            const h = el('h1', 'h', row, withHl(S.text, S.highlight))
+            fit(h, S.size || 104, 56)
+            if (S.sub) el('div', 'sub', box, rich(S.sub))
+          } else if (layout === 'word') {
+            box.classList.add('word')
+            heading(S.text, S.size || 240, 110)
+            if (S.sub) el('div', 'sub', box, rich(S.sub))
+          } else if (layout === 'doodle') {
+            const row = el('div', 'doodle-row' + (S.text ? '' : ' solo'), box)
+            row.insertAdjacentHTML('beforeend', doodle(S.draw))
+            if (S.text) {
+              const side = el('div', 'side', row)
+              const h = el('h1', 'h', side, withHl(S.text, S.highlight))
+              fit(h, S.size || 104, 56)
+              if (S.sub) el('div', 'sub', side, rich(S.sub))
+            }
+            if (S.caption) el('div', 'doodle-cap', box, rich(S.caption))
+            mustFit.push(box)
+          } else if (layout === 'scene') {
+            const many = (Array.isArray(S.cast) ? S.cast.length : 1) > 1
+            // in a Short the text sits above the picture, so the cast stands as if there were none
+            const textMode =
+              S.text && !vertical() ? (many || S.textAt === 'top' ? 'top' : 'left') : 'none'
+            const sc = window.scene ? window.scene(S, { textMode, mascot: C.mascot }) : null
+            // with marks, the background and the cast are two pictures, so pins and paths sit between them
+            if (sc && Array.isArray(S.marks) && S.marks.length) {
+              const back = window.scene(
+                { ...S, cast: [], props: [] },
+                { textMode, mascot: C.mascot }
+              )
+              const front = window.scene({ ...S, bg: 'none' }, { textMode, mascot: C.mascot })
+              stage.insertAdjacentHTML('afterbegin', back.svg + front.svg)
+            } else if (sc) stage.insertAdjacentHTML('afterbegin', sc.svg)
+            if (S.text) {
+              box.classList.add(
+                vertical() ? 'vtop' : textMode === 'top' ? 'scene-top' : 'scene-left'
+              )
+              if (S.bg && S.bg !== 'plain') box.classList.add('plate')
+              heading(S.text, S.size || (textMode === 'left' ? 100 : 84), 48)
+              if (S.sub) el('div', 'sub', box, rich(S.sub))
+              mustFit.push(box)
+            }
+            bubbles(sc ? sc.cast : [])
+          } else if (layout === 'illustration') {
+            // one picture, or `layers` (a backdrop + cut-outs) the camera moves at their depths
+            const world = el('div', 'world')
+            stage.insertBefore(world, stage.firstChild)
+            const pics = S._layers || (S._src ? [{ src: S._src, depth: S.depth ?? 1 }] : null)
+            if (pics)
+              pics.forEach((p, i) => {
+                const L = el('div', 'layer', world)
+                L.dataset.depth = p.depth ?? (pics.length > 1 ? i / (pics.length - 1) : 1)
+                // a cut-out moved and sized in the frame (`x`, `y`, `scale`): its element is generated in the
+                // middle, so a wrapper puts that centre at (x, y) and scales it; the wrapper keeps the placement
+                // apart from the picture's own entrance animation and the layer's camera move
+                let holder = L
+                if (p.x != null || p.y != null || p.scale != null) {
+                  holder = el('div', 'place', L)
+                  holder.style.cssText =
+                    'position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:960px 540px'
+                  holder.style.transform = `translate(${(p.x ?? 960) - 960}px, ${(p.y ?? 540) - 540}px) scale(${p.scale ?? 1})`
+                }
+                const img = el('img', 'illus', holder)
+                img.src = p.src
+                if (p.blur) img.style.filter = `blur(${p.blur}px)`
+              })
+            else
+              el(
+                'div',
+                'illus-ph',
+                world,
+                '<div><b>Illustration not generated yet</b><br>' +
+                  esc(
+                    S.prompt || S.src || (S.layers || []).map((l) => l.prompt || l.src).join(' · ')
+                  ) +
+                  '</div>'
+              )
+            // the cast (the mascot, a person, a robot) acting inside the picture, on the near layer
+            const at = S.at || (S.cast && S.text ? 'left' : 'bottom')
+            if (S.cast && window.scene) {
+              const sc = window.scene(
+                { ...S, bg: 'none' },
+                {
+                  textMode: S.text && !vertical() ? (at === 'top' ? 'top' : 'left') : 'none',
+                  mascot: C.mascot
+                }
+              )
+              world.insertAdjacentHTML('beforeend', sc.svg)
+              bubbles(sc.cast)
+            }
+            if (S.text) {
+              box.classList.add(vertical() ? 'vtop' : 'illus-' + at, 'plate')
+              heading(S.text, S.size || 76, 44)
+              if (S.sub) el('div', 'sub', box, rich(S.sub))
+            }
+          } else if (layout === 'quote') {
+            el('div', 'qmark', box, '\u201C')
+            heading(S.text, S.size || 96, 56, 'h italic')
+            if (S.by) el('div', 'by', box, '— ' + rich(S.by))
+          } else if (layout === 'subscribe') {
+            heading(S.text, 88, 52)
+            const ch = C.channel || {}
+            const f = S._frame ?? 2
+            const card = el('div', 'yt', box)
+            if (window.YTICON && window.YTICON !== '__YTICON__')
+              el('img', 'ytlogo', card).src = window.YTICON
+            const av = el('div', 'av', card)
+            if (ch.avatar) el('img', '', av).src = ch.avatar
+            else av.textContent = (ch.name || '?').trim().charAt(0).toUpperCase()
+            el(
+              'div',
+              'who',
+              card,
+              '<span class="name">' +
+                esc(ch.name || '') +
+                '</span>' +
+                (ch.handle ? '<span class="handle">' + esc(ch.handle) + '</span>' : '')
+            )
+            const ICON = {
+              bell: '<svg viewBox="0 0 24 24"><path d="M10 20h4c0 1.1-.9 2-2 2s-2-.9-2-2zm10-2.65V19H4v-1.65l2-1.88v-5.15C6 7.4 7.56 5.1 10 4.34v-.38c0-1.42 1.49-2.5 2.99-1.76.65.32 1.01 1.03 1.01 1.76v.39c2.44.75 4 3.06 4 5.98v5.15l2 1.87z"/></svg>',
+              down: '<svg viewBox="0 0 24 24"><path d="m18 9.28-6.35 6.35-6.37-6.35.72-.71 5.64 5.65 5.65-5.65z"/></svg>',
+              up: '<svg viewBox="0 0 24 24"><path d="M18.77 11h-4.23l1.52-4.94C16.38 5.03 15.54 4 14.38 4c-.58 0-1.14.24-1.52.65L7 11H3v10h14.43c1.06 0 1.98-.67 2.19-1.61l1.34-6c.27-1.24-.78-2.39-2.19-2.39zM7 20H4v-8h3v8z"/></svg>',
+              dislike:
+                '<svg viewBox="0 0 24 24"><path d="M17 4h-1H6.57C5.5 4 4.59 4.67 4.38 5.61l-1.34 6C2.77 12.85 3.82 14 5.23 14h4.23l-1.52 4.94C7.62 19.97 8.46 21 9.62 21c.58 0 1.14-.24 1.52-.65L17 14h4V4h-4zm-6.6 15.67c-.19.21-.46.33-.78.33-.53 0-.89-.53-.73-1.06l1.73-5.94H5.23c-.87 0-1.29-.73-1.24-1.17l1.34-6C5.39 5.33 5.85 5 6.57 5H16v8.61l-5.6 6.06zM20 13h-3V5h3v8z"/></svg>'
+            }
+            const pill = el(
+              'div',
+              'pill ' + (f >= 2 ? 'subbed' : 'sub') + (f === 1 ? ' pressed' : ''),
+              card
+            )
+            pill.innerHTML =
+              f >= 2
+                ? ICON.bell + '<span>' + esc(S.done || 'Subscribed') + '</span>' + ICON.down
+                : '<span>' + esc(S.button || 'Subscribe') + '</span>'
+            if (f === 1) el('span', 'ring', pill)
+            if (f >= 2)
+              el(
+                'span',
+                'burst',
+                pill,
+                '<svg viewBox="0 0 70 70"><path d="M35 6v14M10 22l11 8M60 22l-11 8"/></svg>'
+              )
+            el('div', 'pill like', card, ICON.up + '<i></i>' + ICON.dislike)
+            if (S.sub) el('div', 'sub', box, rich(S.sub))
+            if (f >= 1) {
+              const cur = el(
+                'div',
+                'cursor',
+                stage,
+                '<svg viewBox="0 0 24 24"><path d="M5 2.5v17.2l4.6-4.4 2.9 6.6 2.9-1.3-2.9-6.5H19z" fill="#fff" stroke="#000" stroke-width="1.3" stroke-linejoin="round"/></svg>'
+              )
+              const r = pill.getBoundingClientRect()
+              const sr = stage.getBoundingClientRect()
+              cur.style.left = r.left - sr.left + r.width * 0.62 + 'px'
+              cur.style.top = r.top - sr.top + r.height * 0.5 + 'px'
+            }
+          } else if (layout === 'meter') {
+            heading(S.title, S.size || 96, 56)
+            const wrap = el('div', 'meters', box)
+            const ms = Array.isArray(S.meters) ? S.meters : [{ ...S, title: undefined }]
+            for (const m of ms) meterRow(m, el('div', 'ov ov-meter', wrap))
+            if (S.sub) el('div', 'sub', box, rich(S.sub))
+            mustFit.push(box)
+          } else if (layout === 'grid') {
+            // a wall of cards; `focus` (indices from 0, or titles) pulls some forward, the rest blur and dim
+            const cards = (S.cards || []).map((x) =>
+              typeof x === 'string' ? { title: x } : x || {}
+            )
+            const n = cards.length
+            const V = vertical()
+            const cols =
+              S.cols || (V ? (n <= 4 ? 2 : 3) : n <= 4 ? n : n <= 8 ? 4 : n <= 15 ? 5 : 6)
+            const rows = Math.ceil(n / cols)
+            const fs = V
+              ? rows <= 3
+                ? 40
+                : rows <= 5
+                  ? 34
+                  : 28
+              : rows <= 2
+                ? 40
+                : rows === 3
+                  ? 34
+                  : 28
+            const focus = []
+              .concat(S.focus ?? [])
+              .map((f) =>
+                Number.isInteger(f) ? f : cards.findIndex((c) => normTxt(c.title) === normTxt(f))
+              )
+            if (S.title || S.counter) {
+              const top = el('div', 'gtop', box)
+              if (S.title) fit(el('h1', 'h', top, withHl(S.title, S.highlight)), V ? 84 : 66, 40)
+              if (S.counter) {
+                const of = C.lang === 'es' ? 'de' : 'of'
+                el(
+                  'div',
+                  'gcount',
+                  top,
+                  '<span class="c1' +
+                    (focus.length ? ' hide' : '') +
+                    '"><b>' +
+                    n +
+                    '</b> ' +
+                    esc(S.counter) +
+                    '</span>' +
+                    (focus.length
+                      ? '<span class="c2"><b>' + focus.length + '</b> ' + of + ' ' + n + '</span>'
+                      : '')
+                )
+              }
+            }
+            const wrap = el('div', 'grid-wrap' + (focus.length ? ' focused' : ''), box)
+            wrap.style.setProperty('--cols', cols)
+            wrap.style.setProperty('--gfs', fs + 'px')
+            cards.forEach((c, i) => {
+              const on = focus.includes(i)
+              const cell = el('div', 'gcard' + (on ? ' on' : ''), wrap)
+              const inn = el('div', 'gin', cell)
+              el('span', 'gn', inn, String(i + 1).padStart(2, '0'))
+              if (c.icon) el('span', 'gi', inn, esc(c.icon))
+              el('span', 'gt', inn, rich(c.title || ''))
+              if (c.stat) el('span', 'gs', inn, rich(c.stat))
+              if (on) el('span', 'gring', cell)
+            })
+            // one size for every card: shrink until the longest word fits its column
+            const titles = [...wrap.querySelectorAll('.gt')]
+            let size = fs
+            while (size > fs * 0.7 && titles.some((t) => t.scrollWidth > t.clientWidth + 1)) {
+              size -= 2
+              wrap.style.setProperty('--gfs', size + 'px')
+            }
+            // a word too long even then breaks
+            for (const t of titles)
+              if (t.scrollWidth > t.clientWidth + 1) t.style.overflowWrap = 'anywhere'
+            mustFit.push(box)
+          } else if (layout === 'versus') {
+            // two sides side by side (a Short: stacked), each a label, a value or a line and an optional demo
+            // (a ball crossing a track with the side's easing, or a bar filling); `win` lights one up
+            heading(S.title, S.size || 72, 46)
+            const wrap = el('div', 'vs-wrap', box)
+            const side = (k) => {
+              const d = S[k] || {}
+              const sd = el('div', 'vs-side ' + k, wrap)
+              const inn = el('div', 'vs-in' + (S.win ? (S.win === k ? ' win' : ' lose') : ''), sd)
+              el('div', 'vl', inn, rich(d.label || ''))
+              if (d.value != null)
+                el('div', 'vv', inn, esc((d.prefix || '') + d.value + (d.suffix || '')))
+              if (d.text) el('div', 'vt', inn, rich(d.text))
+              if (d.demo === 'ball') el('span', 'vs-ball', el('div', 'vs-track', inn))
+              else if (d.demo === 'bar')
+                el('i', '', el('div', 'vs-bar', inn)).style.width =
+                  pct(Number(d.value) || 0, d.max) + '%'
+              if (S.win === k) el('div', 'vs-badge', inn, '✓')
+            }
+            side('a')
+            el('div', 'vs-mid', wrap, esc(S.vs || 'VS'))
+            side('b')
+            // the still shows each ball at the end of its track
+            wrap.querySelectorAll('.vs-track').forEach((t) => {
+              const ball = t.querySelector('.vs-ball')
+              const dist = Math.max(0, t.clientWidth - ball.offsetWidth - 22)
+              ball.dataset.dist = dist
+              ball.style.transform = `translateX(${dist}px)`
+            })
+            mustFit.push(box)
+          } else if (layout === 'end') {
+            const room = el('div', 'endroom', stage)
+            el('div', 'v', room)
+            el('div', 's', room)
+            stage.appendChild(box)
+            box.classList.add('endtop')
+            heading(S.text, 84, 48)
+          }
+          // illustrated-world extras, on any layout (mostly scene and illustration): marks, particles
+          if (Array.isArray(S.marks) && S.marks.length) buildMarks(S, layout)
+          fxParts = []
+          if (S.fx) buildFx(S, box.parentNode === stage ? box : null)
+          if (vertical()) frameVertical(S, layout, box)
+          const chars = buildOverlays(S)
+          // characters are seated once the fonts have loaded (the text's real size), clear of the overlays too
+          return document.fonts.ready.then(() => chars.forEach(seatCharacter))
+        }
+
+        // ---------- animation (optional) ----------
+        // Entrances per layout (headline rises, highlight sweeps, rows and lines come in one by one, numbers
+        // count up, doodles draw themselves, characters pop in and act out their pose), and for scenes an idle
+        // loop (bob, blink, wave, twinkle) the renderer repeats while the voice runs. Slides continued from the
+        // previous one (S._cont: same layout and title) only animate what changed.
+        window.anim = function (S, o = {}) {
+          A.forEach((a) => a.cancel())
+          A = []
+          ticks = []
+          const sp = o.speed || 1
+          const fps = o.fps || 30
+          const EASE = 'cubic-bezier(.2,.8,.2,1)'
+          const BOUNCE = 'cubic-bezier(.34,1.56,.64,1)'
+          let end = 0
+          const add = (e, kf, d, delay = 0, easing = EASE) => {
+            if (!e) return
+            const a = e.animate(kf, { duration: d / sp, delay: delay / sp, fill: 'both', easing })
+            a.pause()
+            A.push(a)
+            end = Math.max(end, (delay + d) / sp)
+          }
+          const rise = (e, delay = 0, dist = 36, d = 560) =>
+            add(
+              e,
+              [
+                { opacity: 0, transform: `translateY(${dist}px)` },
+                { opacity: 1, transform: 'none' }
+              ],
+              d,
+              delay
+            )
+          const fade = (e, delay = 0, d = 420) => add(e, [{ opacity: 0 }, { opacity: 1 }], d, delay)
+          const pop = (e, delay = 0, d = 520, from = 0.6) =>
+            add(
+              e,
+              [
+                { opacity: 0, transform: `scale(${from})` },
+                { opacity: 1, transform: 'none' }
+              ],
+              d,
+              delay,
+              BOUNCE
+            )
+          const slideIn = (e, delay = 0, dx = -60, d = 520) =>
+            add(
+              e,
+              [
+                { opacity: 0, transform: `translateX(${dx}px)` },
+                { opacity: 1, transform: 'none' }
+              ],
+              d,
+              delay
+            )
+          const flash = (e, delay = 0) => add(e, [{ opacity: 0.25 }, { opacity: 1 }], 520, delay)
+          const sweep = (e, delay = 0) => {
+            if (!e) return
+            const full = getComputedStyle(e).backgroundSize
+            const hgt = full.split(' ')[1] || '40%'
+            add(
+              e,
+              [{ backgroundSize: `0% ${hgt}` }, { backgroundSize: full }],
+              520,
+              delay,
+              'cubic-bezier(.6,0,.3,1)'
+            )
+          }
+          // a number counts up to its value (keeps prefix, suffix, commas and decimals)
+          const count = (e, delay, d, fromText) => {
+            if (!e) return
+            const parse = (t) => {
+              const m = String(t || '')
+                .trim()
+                .match(/^([^\d-]*)(-?[\d,]*\.?\d+)([^\d]*)$/)
+              return (
+                m && { pre: m[1], num: parseFloat(m[2].replace(/,/g, '')), raw: m[2], post: m[3] }
+              )
+            }
+            // anim() can run twice on one slide (re-timed for a short slot): keep the real value
+            if (e.dataset.final == null) e.dataset.final = e.textContent
+            const final = e.dataset.final
+            const to = parse(final)
+            if (!to) return
+            const from = parse(fromText)
+            const start = from && from.post === to.post ? from.num : 0
+            const dec = (to.raw.split('.')[1] || '').length
+            const fmt = (v) =>
+              to.pre +
+              (to.raw.includes(',')
+                ? v.toLocaleString('en-US', {
+                    minimumFractionDigits: dec,
+                    maximumFractionDigits: dec
+                  })
+                : v.toFixed(dec)) +
+              to.post
+            ticks.push((ms) => {
+              const p = Math.min(1, Math.max(0, (ms - delay / sp) / (d / sp)))
+              e.textContent =
+                p >= 1 ? final : fmt(start + (to.num - start) * (1 - Math.pow(1 - p, 3)))
+            })
+            end = Math.max(end, (delay + d) / sp)
+          }
+          const $ = (q) => stage.querySelector(q)
+          const $$ = (q) => [...stage.querySelectorAll(q)]
+          const layout = S.layout || 'statement'
+          const cont = !!S._cont
+          const h = $('.box .h')
+          const hl = $('.box .h .hl')
+          const sub = $('.box .sub')
+          // the headline's entrance (style.json "entrance" or a cue's own; the renderer turns "auto" into each
+          // slide's S._entrance, scripts/entrance.mjs): rise (the default: each layout its own), words (one after
+          // another), zoom-in (grows from small), zoom-out (lands from big), focus (sharpens out of a blur)
+          const ENTER = S._entrance || 'rise'
+          // wraps each word of the headline in a span (once: anim() can run twice on a slide); spaces stay text,
+          // so the lines break where they did, and a no-break space keeps its words together
+          const wordsOf = (e) => {
+            if (!e.querySelector('.kw')) {
+              const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT)
+              const nodes = []
+              while (walk.nextNode()) nodes.push(walk.currentNode)
+              for (const t of nodes) {
+                if (!t.nodeValue.trim()) continue
+                const frag = document.createDocumentFragment()
+                for (const part of t.nodeValue.split(/([ \t\n\r]+)/)) {
+                  if (!part) continue
+                  if (/^[ \t\n\r]+$/.test(part)) frag.append(part)
+                  else {
+                    const w = document.createElement('span')
+                    w.className = 'kw'
+                    w.textContent = part
+                    frag.append(w)
+                  }
+                }
+                t.replaceWith(frag)
+              }
+            }
+            return [...e.querySelectorAll('.kw')]
+          }
+          // a zoom or a blur grows from the middle of the text, not of the (often wider) heading box
+          const centre = (e) => {
+            const r = document.createRange()
+            r.selectNodeContents(e)
+            const a = r.getBoundingClientRect()
+            const b = e.getBoundingClientRect()
+            const k = e.offsetWidth ? b.width / e.offsetWidth : 1
+            e.style.transformOrigin = `${(a.left - b.left + a.width / 2) / k}px ${(a.top - b.top + a.height / 2) / k}px`
+          }
+          // plays ENTER on `e` from `delay`; returns when it has landed (ms)
+          const textIn = (e, delay = 0) => {
+            if (!e) return delay
+            if (ENTER === 'words') {
+              const ws = wordsOf(e)
+              const step = ws.length > 1 ? Math.min(120, 800 / (ws.length - 1)) : 0
+              ws.forEach((w, k) =>
+                add(
+                  w,
+                  [
+                    { opacity: 0, transform: 'translateY(0.4em) scale(0.85)' },
+                    { opacity: 1, transform: 'none' }
+                  ],
+                  380,
+                  delay + k * step,
+                  BOUNCE
+                )
+              )
+              return delay + step * Math.max(0, ws.length - 1) + 380
+            }
+            const move = {
+              'zoom-in': [
+                [
+                  { opacity: 0, transform: 'scale(0.5)' },
+                  { opacity: 1, transform: 'none' }
+                ],
+                560,
+                BOUNCE
+              ],
+              'zoom-out': [
+                [
+                  { opacity: 0, transform: 'scale(1.6)' },
+                  { opacity: 1, transform: 'none' }
+                ],
+                480,
+                EASE
+              ],
+              focus: [
+                [
+                  { opacity: 0, filter: 'blur(24px)', transform: 'scale(1.08)' },
+                  { opacity: 1, filter: 'blur(0px)', transform: 'none' }
+                ],
+                600,
+                EASE
+              ]
+            }[ENTER]
+            if (!move) {
+              rise(e, delay)
+              return delay + 560
+            }
+            centre(e)
+            add(e, move[0], move[1], delay, move[2])
+            return delay + move[1]
+          }
+          // the headline comes in, then its highlight sweeps; returns when it has landed (ms)
+          const headline = (delay = 0) => {
+            if (ENTER === 'rise') {
+              rise(h, delay)
+              sweep(hl, delay + 420)
+              return delay + 560
+            }
+            const at = textIn(h, delay)
+            sweep(hl, at - 120)
+            return at
+          }
+          // the camera move (needs the slide's length: o.dur, seconds)
+          const cam = o.dur ? cameraOf(S) : null
+          const loops = [] // [element, keyframes] repeated every LOOP ms after the intro
+          // word-timed moments (a grid's focus pull, a versus winner): run after the entrance is measured, with
+          // the entrance's end (ms) when the cue gives no `focusAt`; they never speed up with a short slide
+          const late = []
+          // overlays keep their own time: `abs` animations never speed up with a short slide (o.speed)
+          const abs = (e, kf, d, delay = 0, easing = EASE) => {
+            if (!e) return
+            const a = e.animate(kf, { duration: d, delay, fill: 'both', easing })
+            a.pause()
+            A.push(a)
+            end = Math.max(end, delay + d)
+          }
+          // a meter's bar fills from `from` to its value while the number counts and the tone follows it
+          const fillMeter = (row, from, delay, d) => {
+            const m = row._m
+            const f = from ?? 0
+            const val = row.querySelector('.mt-val')
+            abs(
+              row.querySelector('.mt-bar i'),
+              [{ width: pct(f, m.max) + '%' }, { width: pct(m.value, m.max) + '%' }],
+              d,
+              delay,
+              'cubic-bezier(.33,1,.68,1)'
+            )
+            ticks.push((ms) => {
+              const p = Math.min(1, Math.max(0, (ms - delay) / d))
+              const v = p >= 1 ? m.value : f + (m.value - f) * (1 - Math.pow(1 - p, 3))
+              val.textContent = meterFmt(m, v)
+              const tone = 'mt-row tone-' + meterTone({ ...m, value: v })
+              if (row.className !== tone) row.className = tone
+            })
+          }
+
+          // a character acts out its pose (wave, talk, point, think, shrug, shock, hop, droop) from `at` ms; extras
+          // (? marks, lines, sparkles, a tear) pop in after it. `add`/`pop`: the slide's own, or their
+          // absolute-time twins for the sidekick (a pin keeps its word timing)
+          const actFig = (f, at, add, pop) => {
+            const act = f.querySelector('.act')
+            const arms = [...f.querySelectorAll('.arm')]
+            const ANG = (arm) => Number(arm.dataset.a)
+            const rot = (arm, deg) => `rotate(${arm.classList.contains('armL') ? deg : -deg}deg)`
+            const swing = (arm, deg) => ({ transform: rot(arm, deg) })
+            const raised = arms.slice().sort((a, b) => ANG(b) - ANG(a))[0]
+            const kind = f.dataset.act
+            const fromRest = (arm, d = 520) =>
+              add(
+                arm,
+                [
+                  swing(arm, 14),
+                  swing(arm, ANG(arm) + (ANG(arm) > 14 ? 10 : -10)),
+                  swing(arm, ANG(arm))
+                ],
+                d,
+                at
+              )
+            if (kind === 'wave' && raised)
+              add(
+                raised,
+                [0, -35, 10, -35, 0].map((dd) => swing(raised, ANG(raised) + dd)),
+                1000,
+                at,
+                'ease-in-out'
+              )
+            else if (kind === 'talk' && raised)
+              add(
+                raised,
+                [0, -22, 0, -22, 0].map((dd) => swing(raised, ANG(raised) + dd)),
+                900,
+                at,
+                'ease-in-out'
+              )
+            else if (kind === 'point' || kind === 'think')
+              raised && fromRest(kind === 'think' ? arms.find((a) => ANG(a) < 0) || raised : raised)
+            else if (kind === 'shrug' || kind === 'shock' || kind === 'hop') {
+              arms.forEach((a) => fromRest(a, kind === 'shock' ? 320 : 480))
+              const up = { shrug: -14, shock: -50, hop: -60 }[kind]
+              add(
+                act,
+                kind === 'hop'
+                  ? [
+                      { transform: 'none' },
+                      { transform: `translateY(${up}px)` },
+                      { transform: 'none' },
+                      { transform: `translateY(${up * 0.6}px)` },
+                      { transform: 'none' }
+                    ]
+                  : [
+                      { transform: 'none' },
+                      { transform: `translateY(${up}px)`, offset: 0.4 },
+                      { transform: 'none' }
+                    ],
+                kind === 'hop' ? 900 : 460,
+                at,
+                'ease-in-out'
+              )
+            } else if (kind === 'droop')
+              add(act, [{ transform: 'translateY(-10px)' }, { transform: 'none' }], 700, at)
+            f.querySelectorAll('.x').forEach((x, j) =>
+              x.classList.contains('drop')
+                ? add(
+                    x,
+                    [
+                      { opacity: 0, transform: 'translateY(-24px)' },
+                      { opacity: 1, transform: 'none' }
+                    ],
+                    600,
+                    at + 300
+                  )
+                : pop(x, at + 200 + j * 120, 420, 0.2)
+            )
+          }
+          // (with an entrance other than rise, the line under the headline follows it in)
+          if (layout === 'statement') {
+            const at = headline(0)
+            rise(sub, ENTER === 'rise' ? 260 : at - 200)
+          } else if (layout === 'word') {
+            if (ENTER === 'rise') {
+              add(
+                h,
+                [
+                  { opacity: 0, transform: 'scale(1.3)' },
+                  { opacity: 1, transform: 'none' }
+                ],
+                460,
+                0,
+                BOUNCE
+              )
+              sweep(hl, 380)
+              rise(sub, 300)
+            } else rise(sub, headline(0) - 200)
+          } else if (layout === 'point') {
+            fade($('.of'), 0)
+            pop($('.pointbig .num'), 0)
+            if (ENTER === 'rise') {
+              rise(h, 120)
+              sweep(hl, 540)
+              rise(sub, 380)
+            } else rise(sub, headline(120) - 200)
+          } else if (layout === 'chapter') {
+            slideIn($('.eyebrow'), 0, -40, 480)
+            if (ENTER === 'rise') {
+              rise(h, 140, 44, 700)
+              sweep(hl, 700)
+            } else headline(140)
+          } else if (layout === 'quote') {
+            pop($('.qmark'), 0, 500, 0.4)
+            if (ENTER === 'rise') {
+              rise(h, 160)
+              fade($('.by'), 620)
+            } else fade($('.by'), headline(160))
+          } else if (layout === 'points') {
+            const items = $$('.points .point')
+            if (S.visible != null) {
+              if (!cont) rise(h, 0)
+              slideIn(items[S.visible - 1], cont ? 0 : 200)
+              if (S.visible > 1) pop(items[S.visible - 2].querySelector('.num'), 120)
+            } else if (cont && S.current != null) {
+              const it = items[S.current]
+              add(
+                it,
+                [
+                  { opacity: 0.45, transform: 'scale(.97)' },
+                  { opacity: 1, transform: 'scale(1.02)', offset: 0.6 },
+                  { opacity: 1, transform: 'none' }
+                ],
+                560
+              )
+            } else if (!cont) {
+              rise(h, 0)
+              items.forEach((it, i) => slideIn(it, 200 + i * 140))
+            }
+          } else if (layout === 'number') {
+            if (!cont) rise(h, 0)
+            const from = $('.bignum .from')
+            fade(from, 150)
+            slideIn($('.bignum .arrow'), 300, -30, 400)
+            const to = $('.bignum .to')
+            pop(to, from ? 420 : 150, 520, 0.85)
+            count(to, from ? 420 : 150, 900, from && from.textContent)
+            rise(sub, 450)
+          } else if (layout === 'meter') {
+            if (!cont) rise(h, 0)
+            $$('.meters .ov-meter').forEach((c, i) => {
+              const at = (cont ? 0 : 160) + i * 180
+              if (!cont) pop(c, at, 420, 0.85)
+              // the fill is part of the entrance, so it speeds up with it
+              const r = c.querySelector('.mt-row')
+              fillMeter(r, r._m.from ?? 0, (at + 220) / sp, 900 / sp)
+            })
+            rise(sub, 400)
+          } else if (layout === 'table') {
+            if (cont) $$('.tablecard tr.mark').forEach((r) => flash(r, 0))
+            else {
+              rise(h, 0)
+              rise($('.tablecard'), 100, 24, 480)
+              const rows = $$('.tablecard tbody tr')
+              rows.forEach((r, i) => rise(r, 280 + i * Math.min(90, 700 / rows.length), 14, 360))
+              fade($('.note'), 500)
+            }
+          } else if (layout === 'doc') {
+            if (cont) $$('.doc pre .on').forEach((e) => flash(e, 0))
+            else {
+              rise(h, 0)
+              rise($('.doc'), 100, 24, 480)
+              const lines = $$('.doc pre .ln')
+              const step = Math.min(110, 1000 / Math.max(1, lines.length))
+              lines.forEach((l, i) =>
+                add(
+                  l,
+                  [
+                    { clipPath: 'inset(-12px 100% -12px -12px)' },
+                    { clipPath: 'inset(-12px -12px -12px -12px)' }
+                  ],
+                  320,
+                  320 + i * step,
+                  'linear'
+                )
+              )
+            }
+          } else if (layout === 'fields') {
+            if (!cont) {
+              rise(h, 0)
+              rise($('.fields'), 100, 24, 480)
+              $$('.field').forEach((f, i) => rise(f, 280 + i * 110, 14, 380))
+              fade($('.note'), 500)
+            }
+          } else if (layout === 'chat') {
+            if (!cont) rise(h, 0)
+            fade($('.chat'), 80, 360)
+            $$('.bubble').forEach((b, i) => {
+              b.style.transformOrigin = b.classList.contains('user') ? '100% 100%' : '0 100%'
+              pop(b, 260 + i * 380, 480, 0.7)
+            })
+            fade($('.note'), 400)
+          } else if (layout === 'image') {
+            rise(h, 0)
+            add(
+              $('.imgwrap'),
+              [
+                { opacity: 0, transform: 'scale(.94)' },
+                { opacity: 1, transform: 'none' }
+              ],
+              700,
+              120
+            )
+            fade($('.caption'), 500)
+          } else if (layout === 'screen' || layout === 'mock') {
+            if (!cont) rise(h, 0)
+            if (window.screens) {
+              const r = window.screens.anim(S, sp, !cont)
+              A.push(...r.anims)
+              end = Math.max(end, r.end)
+            }
+            if (!cont) fade($('.scr-foot'), 700)
+          } else if (layout === 'doodle') {
+            // the drawing draws itself: each stroke traced, then its fill comes in
+            const shapes = $$(
+              'svg.doodle path, svg.doodle rect, svg.doodle circle, svg.doodle ellipse, svg.doodle line, svg.doodle polyline, svg.doodle polygon, svg.doodle text'
+            )
+            const step = Math.min(160, 1100 / Math.max(1, shapes.length))
+            shapes.forEach((e, i) => {
+              const L =
+                e.getTotalLength && getComputedStyle(e).stroke !== 'none' ? e.getTotalLength() : 0
+              if (L > 0) {
+                e.style.strokeDasharray = L + ' ' + L
+                add(
+                  e,
+                  [
+                    { strokeDashoffset: L, fillOpacity: 0 },
+                    { strokeDashoffset: 0, fillOpacity: 0, offset: 0.7 },
+                    { strokeDashoffset: 0, fillOpacity: 1 }
+                  ],
+                  560,
+                  80 + i * step,
+                  'ease-in-out'
+                )
+              } else fade(e, 80 + i * step, 300)
+            })
+            rise(h, 250)
+            sweep(hl, 700)
+            rise(sub, 450)
+            fade($('.doodle-cap'), 600)
+          } else if (layout === 'scene' || layout === 'illustration') {
+            // the picture settles in (skipped when the camera moves it for the whole slide)
+            if (!cam)
+              add(
+                layout === 'scene' ? $('svg.scene .bgall') : $$('.world .illus')[0],
+                [
+                  { transform: layout === 'scene' ? 'scale(1.05)' : 'scale(1.08)' },
+                  { transform: 'none' }
+                ],
+                layout === 'scene' ? 1400 : 1600,
+                0,
+                'cubic-bezier(.2,.7,.2,1)'
+              )
+            $$('.world .illus')
+              .slice(1)
+              .forEach((c, i) => rise(c, 150 + i * 150, 60, 900))
+            $$('svg.scene .prop .pin').forEach((p, i) => pop(p, 200 + i * 120, 520, 0.5))
+            const box = $('.box.plate')
+            if (box) rise(box, 0)
+            else rise(h, 0)
+            sweep(hl, 450)
+            rise(sub, 250)
+            const rot = (arm, deg) => `rotate(${arm.classList.contains('armL') ? deg : -deg}deg)`
+            const ANG = (arm) => Number(arm.dataset.a)
+            const swing = (arm, deg) => ({ transform: rot(arm, deg) })
+            $$('svg.scene .fig').forEach((f, i) => {
+              const d0 = 250 + i * 200
+              const popG = f.querySelector('.pop')
+              const act = f.querySelector('.act')
+              const bob = f.querySelector('.bob')
+              const arms = [...f.querySelectorAll('.arm')]
+              const raised = arms.slice().sort((a, b) => ANG(b) - ANG(a))[0]
+              add(
+                popG,
+                [
+                  { opacity: 0, transform: 'translateY(80px) scale(.7)' },
+                  { opacity: 1, transform: 'none' }
+                ],
+                560,
+                d0,
+                BOUNCE
+              )
+              fade(f.querySelector('.shadow'), d0, 400)
+              const at = d0 + 380
+              const kind = f.dataset.act
+              actFig(f, at, add, pop)
+              // idle loop
+              const lift = f.dataset.float === '1' ? -14 : -4
+              loops.push([
+                bob,
+                [
+                  { transform: 'none' },
+                  { transform: `translateY(${lift}px)` },
+                  { transform: 'none' }
+                ]
+              ])
+              if (f.dataset.float === '1')
+                loops.push([
+                  f.querySelector('.shadow'),
+                  [{ transform: 'none' }, { transform: 'scale(.86, 1)' }, { transform: 'none' }]
+                ])
+              const b = 0.62 + i * 0.1
+              loops.push([
+                f.querySelector('.eyes'),
+                [
+                  { transform: 'none' },
+                  { transform: 'none', offset: b },
+                  { transform: 'scaleY(.1)', offset: b + 0.04 },
+                  { transform: 'none', offset: b + 0.08 },
+                  { transform: 'none' }
+                ]
+              ])
+              if (kind === 'wave' && raised)
+                loops.push([
+                  raised,
+                  [0, -28, 0, -28, 0].map((dd) => swing(raised, ANG(raised) + dd))
+                ])
+            })
+            $$('.speech').forEach((b, i) => pop(b, 950 + i * 450, 480, 0.5))
+            $$('svg.scene .cloud').forEach((c, i) =>
+              loops.push([
+                c,
+                [
+                  { transform: 'none' },
+                  { transform: `translateX(${i % 2 ? -10 : 10}px)` },
+                  { transform: 'none' }
+                ]
+              ])
+            )
+            $$('svg.scene .star').forEach((st, i) => {
+              if (i % 3) return
+              const m = 0.25 + ((i * 37) % 50) / 100
+              loops.push([st, [{ opacity: 1 }, { opacity: 0.2, offset: m }, { opacity: 1 }]])
+            })
+            $$('svg.scene .float').forEach((fl) =>
+              loops.push([
+                fl,
+                [{ transform: 'none' }, { transform: 'translateY(-12px)' }, { transform: 'none' }]
+              ])
+            )
+          }
+
+          // flow: boxes pop in (in list order), each arrow draws itself once both its ends are there, labels
+          // fade in, and a dot keeps running along every arrow. A continued slide (reveal) only adds the new box.
+          if (layout === 'flow') {
+            if (!cont) {
+              rise($('.box .h'), 0)
+              sweep(hl, 400)
+            }
+            const cards = $$('.fnode:not(.hidden)')
+            const newest = S.visible != null ? S.visible - 1 : -1
+            const order = cont ? cards.filter((c) => Number(c.dataset.i) === newest) : cards
+            const at = new Map(order.map((c, j) => [Number(c.dataset.i), 250 + j * 300]))
+            order.forEach((c) => pop(c, at.get(Number(c.dataset.i)), 480, 0.6))
+            $$('svg.flow .fl-link').forEach((g) => {
+              if (g.style.visibility === 'hidden') return
+              const ts = [at.get(Number(g.dataset.from)), at.get(Number(g.dataset.to))].filter(
+                (t) => t != null
+              )
+              if (!ts.length) return // both ends were already there: the arrow stays drawn
+              const t = Math.max(...ts) + 150
+              const line = g.querySelector('.fl-line')
+              if (line.getAttribute('stroke-dasharray')) fade(g, t, 500)
+              else {
+                const L = Math.ceil(line.getTotalLength()) + 2
+                line.style.strokeDasharray = `${L} ${L}`
+                add(
+                  line,
+                  [{ strokeDashoffset: L }, { strokeDashoffset: 0 }],
+                  600,
+                  t,
+                  'cubic-bezier(.5,0,.3,1)'
+                )
+              }
+              pop(g.querySelector('.fl-head'), t + 550, 260, 0.2)
+              fade($(`.flabel[data-k="${g.dataset.k}"]`), t + 450, 300)
+            })
+            $$('.fdot').forEach((d) =>
+              loops.push([
+                d,
+                [
+                  { offsetDistance: '0%', opacity: 0 },
+                  { opacity: 1, offset: 0.15 },
+                  { opacity: 1, offset: 0.85 },
+                  { offsetDistance: '100%', opacity: 0 }
+                ]
+              ])
+            )
+          }
+
+          // marks: pins drop, rings open and pulse, paths and arrows draw themselves, tags pop, one after another
+          $$('.marks .mk').forEach((m, i) => {
+            const at = 600 + i * 380
+            const k = m.dataset.mk
+            if (k === 'pin')
+              add(
+                m,
+                [
+                  { opacity: 0, transform: 'translateY(-90px)' },
+                  { opacity: 1, transform: 'none' }
+                ],
+                620,
+                at,
+                BOUNCE
+              )
+            else if (k === 'ring') {
+              pop(m, at, 620, 0.2)
+              loops.push([
+                m.querySelector('.mk-pulse'),
+                [
+                  { transform: 'scale(1)', opacity: 0.8 },
+                  { transform: 'scale(1.35)', opacity: 0 }
+                ]
+              ])
+            } else if (k === 'path' || k === 'arrow') {
+              const line = m.querySelector('.mk-line')
+              const L = Math.ceil(line.getTotalLength()) + 2
+              line.style.strokeDasharray = `${L} ${L}`
+              add(
+                line,
+                [{ strokeDashoffset: L }, { strokeDashoffset: 0 }],
+                1200,
+                at,
+                'cubic-bezier(.5,0,.3,1)'
+              )
+              pop(m.querySelector('.mk-head'), at + 1100, 320, 0.2)
+            } else if (k === 'tag') pop(m, m.classList.contains('on-pin') ? at - 200 : at, 440, 0.5)
+          })
+
+          // camera, particles and slow ambient loops run for the whole slide, so the renderer films every frame
+          let full = false
+          const depthLayers = cam ? $$('[data-depth]') : []
+          if (depthLayers.length) {
+            const D = o.dur * 1000
+            for (const e of depthLayers) {
+              const d = Math.max(0, Math.min(1, Number(e.dataset.depth) || 0))
+              const a = e.animate(cameraFrames(cam, 0.3 + 0.7 * d), {
+                duration: D,
+                fill: 'both',
+                easing: 'cubic-bezier(.45,.05,.55,.95)'
+              })
+              a.pause()
+              A.push(a)
+            }
+            full = true
+          }
+          if (o.dur && fxParts.length) {
+            for (const { e, kf, dur, p } of fxParts) {
+              e.style.opacity = ''
+              e.style.transform = ''
+              const a = e.animate(kf, { duration: dur, delay: -p * dur, iterations: Infinity })
+              a.pause()
+              A.push(a)
+            }
+            full = true
+          }
+          if (full) {
+            const slow = (e, kf, d) => {
+              if (!e) return
+              const a = e.animate(
+                kf.map((k) => ({ easing: 'ease-in-out', ...k })),
+                { duration: d, iterations: Infinity }
+              )
+              a.pause()
+              A.push(a)
+            }
+            $$('svg.scene .aurora').forEach((e, i) =>
+              slow(
+                e,
+                [
+                  { transform: 'none', opacity: 1 },
+                  { transform: `translateX(${i ? -50 : 60}px) scaleY(1.15)`, opacity: 0.7 },
+                  { transform: 'none', opacity: 1 }
+                ],
+                7000 + i * 1800
+              )
+            )
+            $$('svg.scene .glow').forEach((e) =>
+              slow(
+                e,
+                [{ transform: 'none' }, { transform: 'scale(1.08)' }, { transform: 'none' }],
+                5000
+              )
+            )
+          }
+
+          // grid: the wall fills card by card while the counter counts, then the focus pull: the other cards blur
+          // and dim, the chosen ones step forward with a ring pulse, and the counter turns to "k of n"
+          if (layout === 'grid') {
+            if (h) {
+              rise(h, 0)
+              sweep(hl, 420)
+            }
+            const cells = $$('.gcard')
+            const step = Math.min(70, 900 / Math.max(1, cells.length))
+            cells.forEach((c, i) => pop(c, 220 + i * step, 460, 0.6))
+            const c1 = $('.gcount .c1')
+            if (c1) {
+              fade($('.gcount'), 120)
+              count(c1.querySelector('b'), 220, Math.max(300, cells.length * step))
+            }
+            const wrap = $('.grid-wrap.focused')
+            if (wrap)
+              late.push((T) => {
+                const t = S._focusAt != null ? S._focusAt * 1000 : T + 250
+                const on = [...wrap.querySelectorAll('.gcard.on .gin')]
+                // the chosen cards' resting look, read with the focus taken off for a moment
+                wrap.classList.remove('focused')
+                const rest = getComputedStyle(on[0] || wrap)
+                const from = { borderColor: rest.borderColor, boxShadow: rest.boxShadow }
+                wrap.classList.add('focused')
+                wrap.querySelectorAll('.gcard:not(.on) .gin').forEach((g) =>
+                  abs(
+                    g,
+                    [
+                      { filter: 'blur(0px)', opacity: 1, transform: 'none' },
+                      { filter: 'blur(3px)', opacity: 0.3, transform: 'scale(.95)' }
+                    ],
+                    520,
+                    t
+                  )
+                )
+                on.forEach((g, k) => {
+                  const to = getComputedStyle(g)
+                  abs(
+                    g,
+                    [
+                      { transform: 'none', ...from },
+                      { transform: 'scale(1.09)', offset: 0.55 },
+                      {
+                        transform: 'scale(1.05)',
+                        borderColor: to.borderColor,
+                        boxShadow: to.boxShadow
+                      }
+                    ],
+                    560,
+                    t + k * 70
+                  )
+                })
+                wrap.querySelectorAll('.gcard.on .gring').forEach((r, k) =>
+                  abs(
+                    r,
+                    [
+                      { opacity: 0, transform: 'scale(.92)' },
+                      { opacity: 0.95, transform: 'none', offset: 0.3 },
+                      { opacity: 0, transform: 'scale(1.14)' }
+                    ],
+                    900,
+                    t + 140 + k * 70
+                  )
+                )
+                const c2 = $('.gcount .c2')
+                if (c1 && c2) {
+                  abs(c1, [{ opacity: 1 }, { opacity: 0 }], 200, t)
+                  abs(
+                    c2,
+                    [
+                      { opacity: 0, transform: 'translateY(16px)' },
+                      { opacity: 1, transform: 'none' }
+                    ],
+                    320,
+                    t + 120
+                  )
+                }
+              })
+          }
+          // versus: the sides rise in, then both demos run at once (each ball with its side's easing, bars fill,
+          // values count up), then the winner lights up and the other side dims
+          if (layout === 'versus') {
+            headline(0)
+            const sides = $$('.vs-side')
+            sides.forEach((sd, i) => rise(sd, 150 + i * 200, 50))
+            pop($('.vs-mid'), 320, 460, 0.3)
+            const D0 = 760
+            const DD = 1200
+            const EASES = {
+              linear: 'linear',
+              smooth: 'cubic-bezier(.65,0,.35,1)',
+              back: 'cubic-bezier(.34,1.56,.64,1)'
+            }
+            sides.forEach((sd) => {
+              const d = S[sd.classList.contains('a') ? 'a' : 'b'] || {}
+              const ease = d.ease || 'smooth'
+              const ball = sd.querySelector('.vs-ball')
+              if (ball) {
+                const X = (p, k = {}) => ({
+                  transform: `translateX(${(Number(ball.dataset.dist) * p).toFixed(1)}px)`,
+                  ...k
+                })
+                if (ease === 'bounce')
+                  add(
+                    ball,
+                    [
+                      X(0, { easing: 'ease-in' }),
+                      X(1, { offset: 0.45, easing: 'ease-out' }),
+                      X(0.8, { offset: 0.6, easing: 'ease-in' }),
+                      X(1, { offset: 0.75, easing: 'ease-out' }),
+                      X(0.93, { offset: 0.87, easing: 'ease-in' }),
+                      X(1)
+                    ],
+                    DD,
+                    D0,
+                    'linear'
+                  )
+                else add(ball, [X(0), X(1)], DD, D0, EASES[ease] || EASES.smooth)
+              }
+              const bar = sd.querySelector('.vs-bar i')
+              if (bar)
+                add(
+                  bar,
+                  [{ width: '0%' }, { width: bar.style.width }],
+                  DD,
+                  D0,
+                  ease === 'bounce' ? BOUNCE : EASES[ease] || EASES.smooth
+                )
+              count(sd.querySelector('.vv'), D0, DD)
+            })
+            const win = $('.vs-in.win')
+            if (win)
+              late.push((T) => {
+                const t = S._focusAt != null ? S._focusAt * 1000 : T + 200
+                win.classList.remove('win')
+                const rest = getComputedStyle(win)
+                const from = { borderColor: rest.borderColor, boxShadow: rest.boxShadow }
+                win.classList.add('win')
+                const to = getComputedStyle(win)
+                abs(
+                  win,
+                  [
+                    { transform: 'none', ...from },
+                    { transform: 'scale(1.04)', offset: 0.45 },
+                    { transform: 'none', borderColor: to.borderColor, boxShadow: to.boxShadow }
+                  ],
+                  600,
+                  t
+                )
+                abs(
+                  win.querySelector('.vs-badge'),
+                  [
+                    { opacity: 0, transform: 'scale(.3)' },
+                    { opacity: 1, transform: 'none' }
+                  ],
+                  420,
+                  t + 160,
+                  BOUNCE
+                )
+                abs(
+                  $('.vs-in.lose'),
+                  [
+                    { opacity: 1, filter: 'saturate(1)' },
+                    { opacity: 0.55, filter: 'saturate(.35)' }
+                  ],
+                  520,
+                  t
+                )
+              })
+          }
+
+          // ---------- overlays and pins: each pops in at its `_at` (seconds into the slide; the renderer turned
+          // the cue's word into it). With animations off (o.overOnly) they are the only thing that moves.
+          if (o.overOnly) {
+            A.forEach((a) => a.cancel())
+            A = []
+            ticks = []
+            loops.length = 0
+            full = false
+            end = 0
+          }
+          const entranceEnd = end
+          if (!o.overOnly) for (const f of late) f(entranceEnd)
+          const enter = (e, at) => {
+            const t = e._o.type
+            if (t === 'sticker')
+              abs(
+                e,
+                [
+                  { opacity: 0, transform: 'scale(.25) rotate(-12deg)' },
+                  { opacity: 1, transform: 'scale(1.1) rotate(3deg)', offset: 0.65 },
+                  { opacity: 1, transform: 'none' }
+                ],
+                480,
+                at
+              )
+            else if (t === 'chip')
+              abs(
+                e,
+                [
+                  { opacity: 0, transform: 'scale(.6)' },
+                  { opacity: 1, transform: 'none' }
+                ],
+                360,
+                at,
+                BOUNCE
+              )
+            else if (t === 'character')
+              abs(
+                e,
+                [
+                  { opacity: 0, transform: 'translateY(70px) scale(.6)' },
+                  { opacity: 1, transform: 'none' }
+                ],
+                520,
+                at,
+                BOUNCE
+              )
+            else if (t === 'card')
+              abs(
+                e,
+                [
+                  { opacity: 0, transform: 'translateY(46px) scale(.94)' },
+                  { opacity: 1, transform: 'none' }
+                ],
+                380,
+                at
+              )
+            else
+              abs(
+                e,
+                [
+                  { opacity: 0, transform: 'scale(.7)' },
+                  { opacity: 1, transform: 'none' }
+                ],
+                400,
+                at,
+                BOUNCE
+              )
+          }
+          const absPop = (e, delay = 0, d = 520, from = 0.6) =>
+            abs(
+              e,
+              [
+                { opacity: 0, transform: `scale(${from})` },
+                { opacity: 1, transform: 'none' }
+              ],
+              d,
+              delay,
+              BOUNCE
+            )
+          // a stepper: coming in, its chips pop one by one; stepping on, the new current chip bounces and the
+          // finished one gets its tick
+          const stepsMove = (e, p, at) => {
+            const sts = [...e.querySelectorAll('.st')]
+            if (p._enter) {
+              enter(e, at)
+              sts.forEach((st, i) => absPop(st, at + 160 + i * 70, 320))
+              return
+            }
+            abs(
+              e.querySelector('.st.now'),
+              [
+                { transform: 'scale(.86)' },
+                { transform: 'scale(1.1)', offset: 0.55 },
+                { transform: 'none' }
+              ],
+              460,
+              at
+            )
+            const before = sts[stepAt(p.items || [], p._from)]
+            if (before && !before.classList.contains('now'))
+              absPop(before.querySelector('.n'), at + 120, 380, 0.3)
+          }
+          // a character: comes in and acts its pose; a new pose crossfades in and is acted out
+          const charMove = (e, p, at) => {
+            const old = e.querySelector('svg.old')
+            const cur = e.querySelector('svg.fig1:not(.old)')
+            if (p._enter) enter(e, at)
+            else if (old) {
+              abs(old, [{ opacity: 1 }, { opacity: 0 }], 140, at)
+              abs(cur, [{ opacity: 0 }, { opacity: 1 }], 140, at)
+            } else
+              abs(
+                cur,
+                [
+                  { transform: 'none' },
+                  { transform: 'scale(1.1)', offset: 0.4 },
+                  { transform: 'none' }
+                ],
+                360,
+                at
+              )
+            const f = cur && cur.querySelector('.fig')
+            if (f) actFig(f, at + (p._enter ? 380 : 120), abs, absPop)
+          }
+          $$('.ovl .ov').forEach((e) => {
+            const at = (e._o._at || 0) * 1000
+            if (e._o.type === 'character') return charMove(e, { ...e._o, _enter: true }, at)
+            if (e._o.type === 'steps') return stepsMove(e, { ...e._o, _enter: true }, at)
+            enter(e, at)
+            e.querySelectorAll('.mt-row').forEach((r) =>
+              fillMeter(r, r._m.from ?? 0, at + 200, 900)
+            )
+          })
+          $$('.hud .ov').forEach((e) => {
+            const p = e._o
+            if (!p._changed) return
+            const at = (p._at || 0) * 1000
+            if (p.type === 'steps') return stepsMove(e, p, at)
+            if (p.type === 'character') return charMove(e, p, at)
+            const rows = [...e.querySelectorAll('.mt-row')]
+            if (p._enter) {
+              enter(e, at)
+              rows.forEach((r, k) =>
+                fillMeter(r, k ? (r._m.from ?? 0) : (p._from ?? 0), at + 200, 900)
+              )
+            } else {
+              abs(
+                e,
+                [
+                  { transform: 'none' },
+                  { transform: 'scale(1.06)', offset: 0.35 },
+                  { transform: 'none' }
+                ],
+                420,
+                at
+              )
+              if (rows[0] && p._from != null && p._from !== p.value)
+                fillMeter(rows[0], p._from, at + 200, 900)
+            }
+          })
+
+          // snap the intro to whole frames; loops start right after it, so frame `intro*fps` is loop phase 0
+          const intro = Math.ceil((end / 1000) * fps - 1e-6) / fps
+          const entrance = Math.ceil((entranceEnd / 1000) * fps - 1e-6) / fps
+          const LOOP = 2000
+          for (const [e, kf] of loops) {
+            if (!e) continue
+            const a = e.animate(
+              kf.map((k) => ({ easing: 'ease-in-out', ...k })),
+              { duration: LOOP, delay: intro * 1000, iterations: Infinity }
+            )
+            a.pause()
+            A.push(a)
+          }
+          window.seek(0)
+          return { intro, entrance, loop: loops.length ? LOOP / 1000 : 0, full }
+        }
+        window.seek = function (t) {
+          for (const a of A) a.currentTime = t * 1000
+          for (const f of ticks) f(t * 1000)
+        }
+
+        window.check = function () {
+          const issues = []
+          issues.push(...markIssues)
+          issues.push(...flowIssues)
+          if (window.screens && stage.querySelector('.scr-view, .illus-ph'))
+            issues.push(...window.screens.issues())
+          for (const { h, min } of fitTargets) {
+            const box = h.closest('.box')
+            if (
+              box.scrollHeight > box.clientHeight + 2 ||
+              h.scrollWidth > h.clientWidth + 2 + hlSlack(h)
+            )
+              issues.push('text does not fit even at ' + min + 'px: shorten it')
+          }
+          for (const b of mustFit)
+            if (b.scrollHeight > b.clientHeight + 2)
+              issues.push(
+                'content is ' + (b.scrollHeight - b.clientHeight) + 'px too tall: cut rows/lines'
+              )
+          stage.querySelectorAll('img').forEach((i) => {
+            if (
+              (i.closest('.imgwrap') || i.closest('.scr-pic') || i.classList.contains('illus')) &&
+              !i.naturalWidth
+            )
+              issues.push('image did not load')
+          })
+          const sr = stage.getBoundingClientRect()
+          const head = stage.querySelector('.box .h')
+          const hr = head && head.getBoundingClientRect()
+          for (const b of speech) {
+            const r = b.getBoundingClientRect()
+            if (r.height > 230) issues.push('speech bubble is over 3 lines: shorten its `say`')
+            if (r.left < sr.left + 16 || r.right > sr.right - 16 || r.top < sr.top + 110)
+              issues.push(
+                'speech bubble runs off the frame: shorten its `say` or use fewer characters'
+              )
+            if (
+              hr &&
+              r.top < hr.bottom &&
+              r.bottom > hr.top &&
+              r.left < hr.right &&
+              r.right > hr.left
+            )
+              issues.push('speech bubble covers the text: shorten one of them, or drop `text`')
+          }
+          // overlays and pins: inside the frame (a Short: clear of the buttons on the right); a pin never
+          // covers the slide's heading, the label or the wordmark (an overlay may: popping over is its job)
+          const hit = (a, b) =>
+            a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+          const right = vertical() ? sr.left + 980 : sr.right - 8
+          stage.querySelectorAll('.ovl .ov, .hud .ov').forEach((e) => {
+            const r = e.getBoundingClientRect()
+            const what = e.closest('.hud') ? 'pin' : 'overlay'
+            const kind = (e._o && e._o.type) || 'item'
+            if (
+              r.left < sr.left + 8 ||
+              r.right > right ||
+              r.top < sr.top + 8 ||
+              r.bottom > sr.bottom - 8
+            )
+              issues.push(
+                `${what} (${kind}) runs off the frame${vertical() ? ' or under the Shorts buttons' : ''}: shorten its text or move it (pos)`
+              )
+            if (what !== 'pin' || kind === 'character') return
+            if (hr && hit(r, hr))
+              issues.push(
+                `pin (${kind}) covers the slide's text: pin it at the other edge (pos) or shorten the text`
+              )
+            for (const c of stage.querySelectorAll(':scope > .label, :scope > .brand'))
+              if (hit(r, c.getBoundingClientRect()))
+                issues.push(
+                  `pin (${kind}) covers the ${c.className.split(' ')[0]}: shorten it, or pin it at the bottom`
+                )
+          })
+          return [...new Set(issues)]
+        }
+      })()
+    </script>
+  </body>
+</html>

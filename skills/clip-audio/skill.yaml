@@ -1,0 +1,5 @@
+name: "clip-audio"
+title: "Bersihkan Audio dan Pisahkan Vokal untuk Klip Video"
+description: "Bersihkan noise mikrofon dengan DeepFilterNet dan pisahkan vokal dari musik dengan Demucs untuk audio klip video."
+category: "Work and knowledge"
+include_in_prompt: false

@@ -1,0 +1,3077 @@
+<!doctype html>
+<!--
+  YouTube thumbnail, 1280×720 (16:9), or a Short's cover, 1080×1920 (html.vertical). render-thumbnails.mjs fills the placeholders below (fonts, logo,
+  one variant of the spec, the photo as a data URL) and screenshots #stage.
+  Layouts: "bold" (huge headline + face/mascot), "versus" (headline + two panels), "chat" (prompt/answer + headline),
+  and four styles common in the feed, drawn over a full-bleed picture (a `scene` from scenes.js, or the photo):
+  "question" (one huge outlined question on top), "title" (documentary title: stacked condensed words + tag),
+  "mood" (one short condensed question, top-left), "card" (a white question card next to the character),
+  and "generated" (a joke sentence in big outlined caps over a generated picture, on its `textSide`; the picture
+  comes in as GENIMG). Any headline may hold `[name]` logo tokens (LOGOS) and an `underline` besides the highlight.
+  window.check() returns layout problems; the renderer exits 2 on them.
+-->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      /*FONTS*/
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1280px;
+        height: 720px;
+        overflow: hidden;
+      }
+      #stage {
+        --ground: #f1eefb;
+        --main: #22578b;
+        --second: #1a2347;
+        --accent: #eaa73d;
+        --bad: #e5484d;
+        --good: #2fa36b;
+        --bg: var(--second);
+        --ink: var(--ground);
+        --card: color-mix(in srgb, var(--second) 82%, var(--ground));
+        --hair: color-mix(in srgb, var(--second) 55%, var(--ground));
+        --muted: color-mix(in srgb, var(--ground) 70%, var(--second));
+        --ghost: var(--ground);
+        --ghost-line: color-mix(in srgb, var(--ground) 55%, var(--main));
+        position: relative;
+        width: 1280px;
+        height: 720px;
+        overflow: hidden;
+        color: var(--ink);
+        background:
+          radial-gradient(
+            ellipse 70% 90% at 78% 60%,
+            color-mix(in srgb, var(--main) 70%, transparent),
+            transparent 70%
+          ),
+          var(--bg);
+        font-family: 'Inter', system-ui, sans-serif;
+      }
+      #stage.light {
+        --bg: var(--ground);
+        --ink: var(--second);
+        --card: #fff;
+        --hair: color-mix(in srgb, var(--ground) 60%, var(--main));
+        --muted: color-mix(in srgb, var(--second) 62%, var(--ground));
+        --ghost: #fff;
+        --ghost-line: color-mix(in srgb, var(--ground) 40%, var(--main));
+        background:
+          radial-gradient(
+            ellipse 70% 90% at 78% 60%,
+            color-mix(in srgb, var(--main) 22%, transparent),
+            transparent 70%
+          ),
+          var(--bg);
+      }
+      .logo {
+        position: absolute;
+        left: 44px;
+        top: 40px;
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+        z-index: 3;
+      }
+      .headline {
+        margin: 0;
+        font-weight: 850;
+        line-height: 0.98;
+        letter-spacing: -0.025em;
+        white-space: pre-line;
+        word-break: keep-all;
+        overflow-wrap: normal;
+        overflow: hidden;
+        text-shadow: 0 4px 0 rgba(0, 0, 0, 0.18);
+      }
+      #stage.light .headline {
+        text-shadow: none;
+      }
+      /* doodles outside the paint look: the Paint colours become the theme's (assets/doodles.js reads --dz-*) */
+      #stage:not(.paint) {
+        --dz-ink: var(--second);
+        --dz-white: color-mix(in srgb, var(--ground) 30%, #fff);
+        --dz-yellow: var(--accent);
+        --dz-orange: color-mix(in srgb, var(--accent) 75%, var(--second));
+        --dz-red: color-mix(in srgb, #c0392b 75%, var(--ground));
+        --dz-green: color-mix(in srgb, var(--main) 55%, var(--accent));
+        --dz-blue: var(--main);
+        --dz-indigo: var(--main);
+        --dz-purple: color-mix(in srgb, var(--main) 70%, var(--second));
+        --dz-pink: color-mix(in srgb, var(--accent) 35%, var(--ground));
+        --dz-gray: color-mix(in srgb, var(--second) 22%, var(--ground));
+        --dz-brown: color-mix(in srgb, var(--accent) 60%, var(--second));
+      }
+      /* paint look (MS Paint, hand-drawn): white canvas, ink text, yellow marker, a doodle instead of the ghost */
+      #stage.paint {
+        --bg: var(--ground);
+        --ink: var(--second);
+        /* the canvas is always light here, whatever `theme` says: panels and bubbles follow it, or the
+           dark theme's cards put the ink on a dark fill */
+        --card: var(--ground);
+        --hair: var(--second);
+        --muted: color-mix(in srgb, var(--second) 72%, var(--ground));
+        background: var(--ground);
+      }
+      #stage.paint .headline {
+        text-shadow: none;
+        font-weight: 400;
+        letter-spacing: 0;
+        line-height: 1.14;
+      }
+      #stage.paint .headline .hl {
+        background: var(--marker, #fff200);
+        color: var(--second);
+        border-radius: 6px 14px 8px 16px;
+      }
+      #stage.paint .sticker {
+        background: var(--accent);
+        color: #fff;
+        box-shadow: none;
+        border: 5px solid var(--second);
+      }
+      .visual svg.doodle {
+        width: 500px;
+        height: 420px;
+        filter: url(#wobble);
+        overflow: visible;
+        margin-bottom: 140px;
+      }
+      .chat .visual svg.doodle {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+      }
+      .headline .hl {
+        background: var(--accent);
+        color: var(--second);
+        padding: 0 0.1em;
+        margin: 0 -0.04em;
+        border-radius: 0.08em;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+        text-shadow: none;
+      }
+      .sticker {
+        position: absolute;
+        z-index: 4;
+        background: var(--accent);
+        color: var(--second);
+        font-weight: 850;
+        font-size: 40px;
+        letter-spacing: -0.01em;
+        padding: 10px 24px 12px;
+        border-radius: 14px;
+        transform: rotate(-5deg);
+        box-shadow: 0 8px 0 color-mix(in srgb, var(--accent) 55%, var(--second));
+        white-space: nowrap;
+      }
+      /* ---------- bold ---------- */
+      .bold .textbox {
+        position: absolute;
+        left: 56px;
+        top: 128px;
+        width: 700px;
+        height: 520px;
+        display: flex;
+        align-items: center;
+      }
+      .bold.full .textbox {
+        width: 1168px;
+      }
+      .bold .headline {
+        width: 100%;
+        max-height: 100%;
+      }
+      .bold .visual {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 540px;
+        height: 720px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+      }
+      .bold .visual img.photo {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        object-position: bottom center;
+        filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.35));
+      }
+      .bold .visual .ghost {
+        width: 430px;
+        margin-bottom: 30px;
+      }
+      .bold .sticker {
+        left: 62px;
+        top: 132px;
+      }
+      .bold.has-sticker .textbox {
+        top: 210px;
+        height: 450px;
+      }
+      /* ---------- versus ---------- */
+      .versus .textbox {
+        position: absolute;
+        left: 140px;
+        right: 56px;
+        top: 34px;
+        height: 170px;
+        display: flex;
+        align-items: center;
+      }
+      .versus .headline {
+        width: 100%;
+        max-height: 100%;
+      }
+      .versus .panels {
+        position: absolute;
+        left: 56px;
+        right: 56px;
+        top: 228px;
+        bottom: 56px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 48px;
+      }
+      .panel {
+        position: relative;
+        background: var(--card);
+        border: 4px solid var(--hair);
+        border-radius: 28px;
+        padding: 28px 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        overflow: hidden;
+      }
+      .panel.wrong {
+        border-color: var(--bad);
+      }
+      .panel.right {
+        border-color: var(--good);
+      }
+      .panel .label {
+        font-family: 'JetBrainsMono', ui-monospace, monospace;
+        font-weight: 700;
+        font-size: 30px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .panel .lines {
+        flex: 1;
+        justify-content: center;
+        font-size: var(--lines-size, 56px);
+        font-weight: 700;
+        line-height: 1.15;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .mark {
+        position: absolute;
+        width: 92px;
+        height: 92px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        font-weight: 900;
+        font-size: 58px;
+        line-height: 1;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
+        z-index: 2;
+      }
+      .mark.wrong {
+        background: var(--bad);
+      }
+      .mark.right {
+        background: var(--good);
+      }
+      .panel .mark {
+        right: 22px;
+        top: 22px;
+        width: 76px;
+        height: 76px;
+        font-size: 46px;
+      }
+      .vs {
+        position: absolute;
+        left: 50%;
+        top: calc(228px + (720px - 228px - 56px) / 2);
+        transform: translate(-50%, -50%) rotate(-6deg);
+        background: var(--accent);
+        color: var(--second);
+        font-weight: 900;
+        font-size: 44px;
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        z-index: 3;
+        box-shadow: 0 8px 0 color-mix(in srgb, var(--accent) 55%, var(--second));
+      }
+      /* ---------- chat ---------- */
+      .chat .window {
+        position: absolute;
+        left: 56px;
+        top: 128px;
+        width: 760px;
+        bottom: 48px;
+        background: var(--card);
+        border: 4px solid var(--hair);
+        border-radius: 30px;
+        padding: 30px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 26px;
+        overflow: hidden;
+        box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.5);
+      }
+      .bubble {
+        position: relative;
+        max-width: 88%;
+        font-size: var(--bubble-size, 44px);
+        font-weight: 650;
+        line-height: 1.18;
+        padding: 22px 28px;
+        border-radius: 26px;
+      }
+      .bubble.user {
+        align-self: flex-end;
+        background: var(--main);
+        color: #fff;
+        border-bottom-right-radius: 8px;
+      }
+      .bubble.ai {
+        align-self: flex-start;
+        background: color-mix(in srgb, var(--ink) 10%, var(--card));
+        border: 3px solid var(--hair);
+        border-bottom-left-radius: 8px;
+      }
+      .bubble.wrong {
+        border: 5px solid var(--bad);
+      }
+      .bubble.right {
+        border: 5px solid var(--good);
+      }
+      .bubble .mark {
+        right: -34px;
+        top: -34px;
+        width: 76px;
+        height: 76px;
+        font-size: 46px;
+      }
+      .chat .textbox {
+        position: absolute;
+        left: 850px;
+        right: 44px;
+        top: 60px;
+        height: 330px;
+        display: flex;
+        align-items: center;
+      }
+      .chat .headline {
+        width: 100%;
+        max-height: 100%;
+      }
+      .chat .visual {
+        position: absolute;
+        left: 860px;
+        right: 40px;
+        bottom: 60px;
+        height: 290px;
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
+      }
+      .chat .visual .ghost {
+        height: 100%;
+      }
+      .chat .sticker {
+        left: 70px;
+        top: 52px;
+        transform: rotate(-3deg);
+      }
+      .chat.has-logo .sticker {
+        left: 130px;
+      }
+      /* ---------- full-bleed picture: a scene (scenes.js) or the photo ---------- */
+      #stage {
+        --sc-line: var(--second);
+        --sc-lw: 5px;
+        --sc-ink: var(--second);
+        --sc-ghost: #fff;
+        --sc-screen: var(--second);
+        --sc-wall: color-mix(in srgb, var(--ground) 86%, var(--main));
+        --sc-floor: color-mix(in srgb, var(--ground) 62%, var(--main));
+      }
+      #stage.paint {
+        --sc-line: #111;
+        --sc-lw: 8px;
+        --sc-ink: #111;
+        --sc-wall: var(--ground);
+        --sc-floor: color-mix(in srgb, var(--ground) 80%, #c3c3c3);
+      }
+      .pic {
+        position: absolute;
+        inset: 0;
+      }
+      .pic svg.scene {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      #stage.paint .pic svg.scene {
+        filter: url(#wobble);
+      }
+      .pic img.photo {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .pic.shade::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(rgba(0, 0, 0, 0.55), transparent 45%);
+      }
+      #stage.question .headline,
+      #stage.title .headline,
+      #stage.mood .headline {
+        color: #fff;
+        text-shadow: none;
+        white-space: pre-line;
+        font-weight: 400;
+        letter-spacing: 0.01em;
+      }
+      #stage.question .headline .hl,
+      #stage.title .headline .hl,
+      #stage.mood .headline .hl {
+        background: none;
+        color: var(--marker, var(--accent));
+        padding: 0;
+        margin: 0;
+      }
+      /* question: one huge outlined question across the top, the picture under it */
+      .question .textbox {
+        position: absolute;
+        z-index: 2;
+        left: 40px;
+        right: 40px;
+        top: 16px;
+        height: 210px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #stage.question .headline {
+        width: 100%;
+        max-height: 100%;
+        text-align: center;
+        font-family: 'Anton', 'Inter', sans-serif;
+        line-height: 1;
+        -webkit-text-stroke: 0.06em #000;
+        paint-order: stroke fill;
+        text-shadow: 0 0.055em 0 #000;
+      }
+      /* title: a documentary title, stacked condensed words on the left, a small tag under it */
+      .title .textbox {
+        position: absolute;
+        z-index: 2;
+        left: 64px;
+        top: 36px;
+        width: 620px;
+        height: 560px;
+        display: flex;
+        align-items: flex-start;
+      }
+      #stage.title .headline {
+        width: 100%;
+        max-height: 100%;
+        font-family: 'Oswald', 'Inter', sans-serif;
+        font-weight: 700;
+        text-transform: uppercase;
+        line-height: 0.92;
+        text-shadow: 0 4px 22px rgba(0, 0, 0, 0.55);
+      }
+      .title .tag {
+        position: absolute;
+        z-index: 2;
+        left: 70px;
+        bottom: 40px;
+        font-family: 'Oswald', 'Inter', sans-serif;
+        font-weight: 500;
+        font-size: 40px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--marker, var(--accent));
+        white-space: nowrap;
+      }
+      /* mood: one short condensed question, top-left, over a moody picture */
+      .mood .textbox {
+        position: absolute;
+        z-index: 2;
+        left: 56px;
+        top: 26px;
+        width: 880px;
+        height: 200px;
+        display: flex;
+        align-items: flex-start;
+      }
+      #stage.mood .headline {
+        max-width: 100%;
+        max-height: 100%;
+        font-family: 'Oswald', 'Inter', sans-serif;
+        font-weight: 700;
+        text-transform: uppercase;
+        line-height: 1;
+        text-shadow: 0 6px 26px rgba(0, 0, 0, 0.85);
+      }
+      /* card: a white question card, top-left, next to the character */
+      .card .textbox {
+        position: absolute;
+        z-index: 2;
+        left: 48px;
+        top: 48px;
+        width: 680px;
+        height: 430px;
+        padding: 28px 40px 34px;
+        display: flex;
+        align-items: center;
+        background: #fff;
+        border: 6px solid #111;
+        border-radius: 34px;
+        box-shadow: 0 14px 0 #111;
+      }
+      #stage.card .headline {
+        width: 100%;
+        max-height: 100%;
+        font-family: 'Inter', sans-serif;
+        font-weight: 900;
+        color: #111;
+        line-height: 1.08;
+        white-space: pre-line;
+        text-shadow: none;
+        letter-spacing: -0.02em;
+      }
+      #stage.card .headline .hl {
+        background: var(--accent);
+        color: var(--second);
+        padding: 0 0.12em;
+        border-radius: 0.1em;
+      }
+      #stage.paint.card .headline .hl {
+        color: #fff;
+      }
+      /* the logo moves out of the headline's corner */
+      .question .logo,
+      .mood .logo,
+      .card .logo {
+        top: auto;
+        bottom: 40px;
+      }
+      .title .logo {
+        left: auto;
+        right: 44px;
+      }
+      .card.no-pic {
+        background: color-mix(in srgb, var(--ground) 88%, var(--main));
+      }
+      .card .visual {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 520px;
+        height: 720px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+      }
+      .card .visual .ghost {
+        width: 420px;
+        margin-bottom: 30px;
+      }
+      .card .visual img.photo {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+      }
+      .question .sticker,
+      .title .sticker,
+      .mood .sticker,
+      .card .sticker {
+        right: 60px;
+        top: 40px;
+      }
+      /* ---------- generated: a joke sentence over a generated picture (thumb-image.mjs) ---------- */
+      .generated .pic.shade-right::after,
+      .generated .pic.shade-left::after,
+      .generated .pic.shade-top::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+      }
+      .generated .pic.shade-right::after {
+        background: linear-gradient(to left, rgba(4, 10, 28, 0.5), transparent 50%);
+      }
+      .generated .pic.shade-left::after {
+        background: linear-gradient(to right, rgba(4, 10, 28, 0.5), transparent 50%);
+      }
+      .generated .pic.shade-top::after {
+        background: linear-gradient(rgba(4, 10, 28, 0.55), transparent 42%);
+      }
+      .generated .textbox {
+        position: absolute;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .generated.side-right .textbox {
+        left: 540px;
+        right: 30px;
+        top: 24px;
+        height: 480px;
+      }
+      .generated.side-left .textbox {
+        left: 30px;
+        width: 710px;
+        top: 24px;
+        height: 480px;
+      }
+      .generated.side-top .textbox {
+        left: 40px;
+        right: 40px;
+        top: 16px;
+        height: 270px;
+      }
+      #stage.generated .headline {
+        width: 100%;
+        max-height: 100%;
+        text-align: center;
+        font-family: 'Anton', 'Inter', sans-serif;
+        font-weight: 400;
+        text-transform: uppercase;
+        color: #fff;
+        line-height: 1.08;
+        letter-spacing: 0.005em;
+        text-wrap: balance;
+        -webkit-text-stroke: 0.05em #0b0f1a;
+        paint-order: stroke fill;
+        text-shadow:
+          0 0.05em 0 #000,
+          0 0.1em 0.35em rgba(0, 0, 0, 0.55);
+      }
+      /* the punchline: a yellow brush stroke, a size up */
+      #stage.generated .headline .hl {
+        /* its own line box, so the bigger size pushes the lines apart instead of covering them */
+        display: inline-block;
+        line-height: 1.08;
+        margin: 0.05em 0;
+        font-size: 1.18em;
+        color: #111;
+        -webkit-text-stroke: 0;
+        text-shadow: none;
+        background: var(--marker, #ffd60a);
+        padding: 0 0.16em;
+        border-radius: 0.08em 0.32em 0.12em 0.36em;
+        box-shadow: 0 0.06em 0 rgba(0, 0, 0, 0.4);
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+      }
+      /* the reaction look: a slanted, heavier sentence, the punchline in yellow letters on a red brush stroke */
+      #stage.generated.look-reaction .headline {
+        /* narrower than the box, so the tilted block's corners fit inside it */
+        width: 90%;
+        font-style: italic;
+        line-height: 1.02;
+        transform: rotate(-4deg);
+        -webkit-text-stroke: 0.07em #000;
+        text-shadow:
+          0 0.07em 0 #000,
+          0.03em 0.1em 0 #000,
+          0 0 0.4em rgba(0, 0, 0, 0.6);
+      }
+      #stage.generated.look-reaction .headline .hl {
+        white-space: nowrap;
+        font-size: 1.32em;
+        line-height: 1;
+        color: #ffd60a;
+        -webkit-text-stroke: 0.07em #000;
+        paint-order: stroke fill;
+        text-shadow:
+          0 0.07em 0 #000,
+          0.03em 0.1em 0 #000;
+        background: linear-gradient(transparent 18%, #e01e1e 18%, #e01e1e 84%, transparent 84%);
+        border-radius: 0.04em 0.4em 0.08em 0.3em;
+        box-shadow: none;
+        padding: 0 0.12em;
+      }
+      #stage.generated.look-reaction .headline .ul {
+        color: #ffd60a;
+        text-decoration: none;
+      }
+      /* the reaction look with no picture (no OpenAI key): drawn from the skill's own vector art */
+      .rx {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        background: radial-gradient(
+          circle at var(--rx-x, 68%) var(--rx-y, 52%),
+          #ff6a3d 0%,
+          #e3261c 26%,
+          #8e0d0d 62%,
+          #2a0303 100%
+        );
+      }
+      .rx .rays {
+        position: absolute;
+        inset: -40%;
+        background: repeating-conic-gradient(
+          from 0deg at var(--rx-x, 68%) var(--rx-y, 52%),
+          rgba(255, 220, 160, 0.16) 0deg 7deg,
+          transparent 7deg 18deg
+        );
+        -webkit-mask: radial-gradient(
+          circle at var(--rx-x, 68%) var(--rx-y, 52%),
+          #000 10%,
+          transparent 70%
+        );
+      }
+      .rx .vig {
+        position: absolute;
+        inset: 0;
+        box-shadow: inset 0 0 220px 60px rgba(0, 0, 0, 0.7);
+      }
+      .rx .ghost,
+      .rx .obj {
+        position: absolute;
+        filter: drop-shadow(6px 0 0 #fff) drop-shadow(-6px 0 0 #fff) drop-shadow(0 6px 0 #fff)
+          drop-shadow(0 -6px 0 #fff) drop-shadow(0 18px 22px rgba(0, 0, 0, 0.55));
+      }
+      .rx .obj svg {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      .rx svg.arrow {
+        position: absolute;
+        overflow: visible;
+        filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5));
+      }
+      .headline .ul {
+        color: var(--marker, var(--accent));
+        text-decoration: underline;
+        text-decoration-color: var(--marker, var(--accent));
+        text-decoration-thickness: 0.09em;
+        text-underline-offset: 0.12em;
+      }
+      #stage.generated .headline .ul {
+        color: var(--marker, #ffd60a);
+        text-decoration-color: var(--marker, #ffd60a);
+      }
+      #stage.generated .headline .ln {
+        display: block;
+        text-wrap: balance;
+      }
+      .headline .nb {
+        white-space: nowrap;
+      }
+      /* a [name] token: the product's logo inline, at cap height */
+      .headline img.inlogo {
+        height: 0.82em;
+        width: auto;
+        vertical-align: -0.04em;
+        margin: 0 0.06em;
+        filter: drop-shadow(0 0.04em 0.06em rgba(0, 0, 0, 0.55));
+      }
+      .generated .sticker {
+        left: 44px;
+        right: auto;
+        top: 40px;
+      }
+      .generated.side-left .sticker,
+      .generated.side-left .logo {
+        left: auto;
+        right: 44px;
+      }
+      .generated.side-top .logo {
+        top: auto;
+        bottom: 40px;
+      }
+      /* ---------- more layouts (thumbnail playbook › More layouts): each brings its own ground and type ----------
+         number, split, proof, redacted, news, minimal, cinematic, meme, tier, notebook. Drawn by the template alone
+         (no picture needed); the ghost, a doodle or the photo is the visual. */
+      .more .textbox {
+        position: absolute;
+        z-index: 2;
+        display: flex;
+      }
+      .more .logo {
+        left: auto;
+        right: 44px;
+      }
+      .more .sticker {
+        right: 60px;
+        top: 40px;
+      }
+      .more .visual {
+        position: absolute;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+      }
+      .more .visual img.photo {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        object-position: bottom center;
+      }
+      .more .visual svg.doodle {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+      }
+      /* a sticker cut-out: white outline + a soft shadow, for doodles and the ghost on busy grounds */
+      .cutout {
+        filter: drop-shadow(5px 0 0 #fff) drop-shadow(-5px 0 0 #fff) drop-shadow(0 5px 0 #fff)
+          drop-shadow(0 -5px 0 #fff) drop-shadow(0 14px 18px rgba(0, 0, 0, 0.45));
+      }
+      /* big condensed caps, shared by several of them */
+      #stage.split .headline,
+      #stage.proof .headline,
+      #stage.news .headline,
+      #stage.tier .headline,
+      #stage.redacted .headline,
+      .meme .ptext {
+        font-family: 'Anton', 'Inter', sans-serif;
+        font-weight: 400;
+        text-transform: uppercase;
+        line-height: 1;
+        letter-spacing: 0.005em;
+        text-shadow: none;
+      }
+      #stage.split .headline .hl,
+      #stage.proof .headline .hl,
+      #stage.news .headline .hl,
+      #stage.tier .headline .hl,
+      #stage.number .headline .hl,
+      #stage.minimal .headline .hl,
+      #stage.cinematic .headline .hl {
+        background: none;
+        padding: 0;
+        margin: 0;
+      }
+      /* the ✕ / ✓ as a big stroked glyph (split, meme) */
+      .split .mark,
+      .meme .mark {
+        width: auto;
+        height: auto;
+        background: none;
+        box-shadow: none;
+        font-size: 150px;
+        -webkit-text-stroke: 0.04em #000;
+        paint-order: stroke fill;
+      }
+      .split .mark.wrong,
+      .meme .mark.wrong {
+        color: #ff3b3b;
+      }
+      .split .mark.right,
+      .meme .mark.right {
+        color: #3dff8a;
+      }
+
+      /* number: one huge figure, the label under it */
+      #stage.number {
+        background: radial-gradient(circle at 35% 45%, #1e3a8a, #0b1230 70%);
+      }
+      .number .numbox {
+        position: absolute;
+        z-index: 2;
+        left: 40px;
+        top: 0;
+        width: 820px;
+        height: 530px;
+        display: flex;
+        align-items: center;
+      }
+      .number .num {
+        margin: 0;
+        font-family: 'Anton', 'Inter', sans-serif;
+        font-weight: 400;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+        overflow: hidden;
+        color: var(--marker, #ffd60a);
+        -webkit-text-stroke: 0.03em #0b1230;
+        paint-order: stroke fill;
+        text-shadow: 0 0.035em 0 #000;
+      }
+      .number .num .unit {
+        font-size: 0.55em;
+        vertical-align: 0.62em;
+        color: #fff;
+      }
+      .number .textbox {
+        left: 60px;
+        top: 528px;
+        width: 780px;
+        height: 160px;
+        align-items: flex-start;
+      }
+      #stage.number .headline {
+        width: 100%;
+        max-height: 100%;
+        font-family: 'Inter', sans-serif;
+        font-weight: 850;
+        color: #cfd8ff;
+        line-height: 1.08;
+        letter-spacing: -0.01em;
+        text-transform: uppercase;
+        text-shadow: none;
+      }
+      #stage.number .headline .hl {
+        color: #fff;
+      }
+      .number .visual {
+        right: 30px;
+        top: 110px;
+        width: 380px;
+        height: 540px;
+      }
+      .number .visual .ghost {
+        width: 290px;
+        margin-bottom: 50px;
+        transform: rotate(8deg);
+      }
+
+      /* split: before / after, two diagonal halves, the headline across the bottom */
+      #stage.split {
+        background: #111;
+      }
+      .split .half {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(135deg, #2b3446, #4a5878);
+      }
+      .split .half.wrong {
+        background: linear-gradient(135deg, #5b0f14, #a3161f);
+      }
+      .split .half.right {
+        background: linear-gradient(135deg, #0f5a32, #22b866);
+      }
+      .split .half.l {
+        clip-path: polygon(0 0, 58% 0, 42% 100%, 0 100%);
+      }
+      .split .half.r {
+        clip-path: polygon(58% 0, 100% 0, 100% 100%, 42% 100%);
+      }
+      .split .label {
+        position: absolute;
+        z-index: 3;
+        top: 28px;
+        font:
+          400 54px/1.1 'Anton',
+          'Inter',
+          sans-serif;
+        color: #fff;
+        text-transform: uppercase;
+        background: rgba(0, 0, 0, 0.6);
+        padding: 4px 18px;
+        border-radius: 10px;
+        white-space: nowrap;
+      }
+      .split .label.l {
+        left: 40px;
+      }
+      .split .label.r {
+        right: 40px;
+      }
+      .split .obj {
+        position: absolute;
+        z-index: 1;
+        top: 140px;
+        width: 290px;
+      }
+      .split .obj svg,
+      .split .obj img {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      .split .obj.l {
+        left: 90px;
+        transform: rotate(-8deg);
+      }
+      .split .obj.r {
+        right: 110px;
+        transform: rotate(6deg);
+      }
+      .split .obj.wrong {
+        opacity: 0.85;
+      }
+      .split .mark.l {
+        left: 300px;
+        top: 300px;
+      }
+      .split .mark.r {
+        right: 300px;
+        top: 290px;
+      }
+      .split .textbox {
+        left: 60px;
+        right: 60px;
+        top: 462px;
+        height: 170px;
+        align-items: center;
+        justify-content: center;
+      }
+      #stage.split .headline {
+        width: 100%;
+        max-height: 100%;
+        text-align: center;
+        color: #fff;
+        -webkit-text-stroke: 0.06em #000;
+        paint-order: stroke fill;
+        text-shadow: 0 0.06em 0 #000;
+      }
+      #stage.split .headline .hl {
+        color: var(--marker, #ffd60a);
+        white-space: nowrap;
+      }
+
+      /* proof: the real chat or screen, the phrase that proves it circled, the headline under it */
+      #stage.proof {
+        background: #f3f4f7;
+        --ghost-line: #9aa3b5;
+      }
+      .proof .window {
+        position: absolute;
+        z-index: 1;
+        left: 60px;
+        top: 34px;
+        width: 840px;
+        height: 410px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 22px;
+        font-family: 'Inter', sans-serif;
+        color: #1b1b1f;
+      }
+      .proof .pb {
+        white-space: pre-line;
+        font-weight: 500;
+        font-size: var(--bubble-size, 40px);
+        line-height: 1.38;
+        padding: 18px 28px;
+        border-radius: 22px;
+      }
+      .proof .pb.user {
+        align-self: flex-end;
+        max-width: 72%;
+        background: #e5e7eb;
+        font-size: calc(var(--bubble-size, 40px) * 0.72);
+        border-radius: 26px;
+      }
+      .proof .pb.ai {
+        background: #fff;
+        border: 2px solid #e3e3e8;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.07);
+      }
+      .proof .circ {
+        position: relative;
+        display: inline-block;
+        background: #fff59a;
+        font-weight: 800;
+        line-height: 1.2;
+      }
+      .proof .circ::after {
+        content: '';
+        position: absolute;
+        inset: -0.42em -0.55em;
+        border: 0.22em solid #ff2a2a;
+        border-radius: 50%;
+        transform: rotate(-3deg);
+      }
+      .proof .textbox {
+        left: 60px;
+        top: 462px;
+        width: 800px;
+        height: 226px;
+        align-items: center;
+      }
+      #stage.proof .headline {
+        width: 100%;
+        max-height: 100%;
+        color: #111;
+        line-height: 0.95;
+      }
+      #stage.proof .headline .hl {
+        color: #ff2a2a;
+      }
+      .proof .visual {
+        right: 20px;
+        bottom: 0;
+        width: 340px;
+        height: 400px;
+      }
+      .proof .visual .ghost {
+        width: 270px;
+        margin-bottom: -10px;
+        transform: rotate(-6deg);
+        filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.25));
+      }
+
+      /* redacted: a confidential paper with black bars, the claim stamped across it */
+      #stage.redacted {
+        background: radial-gradient(circle at 40% 50%, #3a2f22, #120d08);
+      }
+      .redacted .doc {
+        position: absolute;
+        z-index: 1;
+        left: 130px;
+        top: 50px;
+        width: 620px;
+        height: 620px;
+        padding: 44px 48px;
+        background: #f4ecd8;
+        transform: rotate(-4deg);
+        font:
+          600 34px/2 'JetBrainsMono',
+          monospace;
+        color: #2b2b2b;
+        box-shadow: 0 30px 60px rgba(0, 0, 0, 0.65);
+        overflow: hidden;
+      }
+      .redacted .doc .t {
+        font-weight: 800;
+        font-size: 30px;
+        line-height: 1.6;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        border-bottom: 4px solid #2b2b2b;
+        margin-bottom: 12px;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .redacted .doc .row {
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .redacted .doc i {
+        display: inline-block;
+        height: 0.9em;
+        margin-left: 0.3em;
+        background: #111;
+        vertical-align: middle;
+      }
+      .redacted .doc .row.all i {
+        margin-left: 0;
+      }
+      .redacted .textbox {
+        right: 40px;
+        top: 100px;
+        width: 500px;
+        height: 460px;
+        align-items: center;
+        justify-content: center;
+      }
+      #stage.redacted .headline {
+        width: auto;
+        max-width: 100%;
+        line-height: 0.92;
+        text-align: center;
+        color: #e3161f;
+        border: 0.09em solid #e3161f;
+        border-radius: 0.06em;
+        padding: 0.12em 0.22em;
+        transform: rotate(12deg);
+      }
+      #stage.redacted .headline .hl {
+        background: #e3161f;
+        color: #f4ecd8;
+      }
+
+      /* news: a breaking-news bar, the headline, the object glowing, a ticker */
+      #stage.news {
+        background: linear-gradient(120deg, #0b1230 55%, #1b2a6b);
+      }
+      .news .bar {
+        position: absolute;
+        z-index: 3;
+        left: 50px;
+        top: 56px;
+        background: #e3161f;
+        color: #fff;
+        font:
+          400 52px/1.1 'Anton',
+          'Inter',
+          sans-serif;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        padding: 6px 26px;
+        white-space: nowrap;
+      }
+      .news .textbox {
+        left: 50px;
+        top: 148px;
+        width: 790px;
+        height: 400px;
+        align-items: center;
+      }
+      #stage.news .headline {
+        width: 100%;
+        max-height: 100%;
+        color: #fff;
+      }
+      #stage.news .headline .hl {
+        color: var(--marker, #3dff8a);
+      }
+      .news .visual {
+        right: 60px;
+        top: 100px;
+        width: 380px;
+        height: 420px;
+        align-items: center;
+        filter: drop-shadow(0 0 50px rgba(255, 214, 10, 0.45));
+      }
+      .news .visual .ghost {
+        width: 320px;
+      }
+      .news .ticker {
+        position: absolute;
+        z-index: 3;
+        left: 0;
+        width: 1060px;
+        bottom: 40px;
+        background: #fff;
+        color: #0b1230;
+        font:
+          800 30px 'Inter',
+          sans-serif;
+        text-transform: uppercase;
+        padding: 14px 50px;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+
+      /* minimal: a quiet cream ground, one object, a sentence-case line */
+      #stage.minimal {
+        background: #f5f1ea;
+        --ghost-line: #b9ad98;
+      }
+      .minimal .visual {
+        left: 80px;
+        right: 80px;
+        top: 50px;
+        height: 350px;
+        align-items: center;
+        gap: 40px;
+      }
+      .minimal .visual svg.doodle {
+        width: 520px;
+        height: 340px;
+      }
+      .minimal .visual .ghost {
+        width: 250px;
+        height: auto;
+      }
+      .minimal .kicker {
+        position: absolute;
+        z-index: 2;
+        left: 84px;
+        top: 406px;
+        font:
+          700 38px 'JetBrainsMono',
+          monospace;
+        color: #ff6a2b;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .minimal .textbox {
+        left: 80px;
+        top: 462px;
+        width: 980px;
+        height: 200px;
+        align-items: flex-start;
+      }
+      #stage.minimal .headline {
+        width: 100%;
+        max-height: 100%;
+        font-family: 'Inter', sans-serif;
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        line-height: 1.02;
+        color: #1b1b1f;
+        text-shadow: none;
+        text-wrap: balance;
+      }
+      #stage.minimal .headline .hl {
+        color: #ff6a2b;
+      }
+
+      /* cinematic: letterbox bars, a dark glowing subject, stacked condensed words, a rule and a tag */
+      #stage.cinematic {
+        background: radial-gradient(circle at 66% 45%, #173a5c, #02060d 65%);
+      }
+      .cinematic .grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(79, 209, 255, 0.08) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(79, 209, 255, 0.08) 1px, transparent 1px);
+        background-size: 40px 40px;
+      }
+      .cinematic .spot {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 66% 30%, rgba(79, 209, 255, 0.14), transparent 35%);
+      }
+      .cinematic .bars {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        border-top: 56px solid #000;
+        border-bottom: 56px solid #000;
+      }
+      .cinematic .textbox {
+        left: 80px;
+        top: 90px;
+        width: 560px;
+        height: 360px;
+        align-items: flex-end;
+      }
+      #stage.cinematic .headline {
+        width: 100%;
+        max-height: 100%;
+        font-family: 'Oswald', 'Inter', sans-serif;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        line-height: 0.92;
+        color: #eef6ff;
+        text-shadow: 0 0 40px rgba(79, 209, 255, 0.25);
+      }
+      #stage.cinematic .headline .hl {
+        color: var(--marker, #4fd1ff);
+      }
+      .cinematic .rule {
+        position: absolute;
+        z-index: 2;
+        left: 84px;
+        top: 476px;
+        width: 120px;
+        height: 6px;
+        background: #4fd1ff;
+      }
+      .cinematic .tag {
+        position: absolute;
+        z-index: 2;
+        left: 84px;
+        top: 504px;
+        font:
+          500 30px 'Oswald',
+          'Inter',
+          sans-serif;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #9fdcff;
+        white-space: nowrap;
+      }
+      .cinematic .visual {
+        left: 640px;
+        right: 40px;
+        top: 56px;
+        bottom: 56px;
+        align-items: center;
+      }
+      .cinematic .visual .ghost {
+        width: 430px;
+        filter: brightness(0.55) drop-shadow(0 0 50px #4fd1ff);
+      }
+      .cinematic .visual svg.doodle {
+        width: 480px;
+        height: 400px;
+        filter: brightness(0.7) drop-shadow(0 0 40px #4fd1ff);
+      }
+      .cinematic .visual img.photo {
+        object-position: center;
+        filter: brightness(0.8) contrast(1.1) drop-shadow(0 0 40px rgba(79, 209, 255, 0.5));
+      }
+
+      /* meme: two stacked panels, the old way struck out with a grey ghost, the new way with a happy one */
+      #stage.meme {
+        background: #111;
+      }
+      .meme .mp {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 360px;
+        overflow: hidden;
+        background: #fff6d6;
+      }
+      .meme .mp.p0 {
+        top: 0;
+        background: #e9e2d0;
+        border-bottom: 6px solid #000;
+      }
+      .meme .mp.p1 {
+        top: 360px;
+      }
+      .meme .ptext-box {
+        position: absolute;
+        z-index: 2;
+        left: 60px;
+        top: 30px;
+        width: 560px;
+        height: 300px;
+        display: flex;
+        align-items: center;
+      }
+      .meme .ptext {
+        margin: 0;
+        width: 100%;
+        max-height: 100%;
+        color: #111;
+        white-space: pre-line;
+        overflow: hidden;
+      }
+      .meme .mp.wrong .ptext {
+        color: #555;
+        text-decoration: line-through;
+        text-decoration-color: #e3161f;
+        text-decoration-thickness: 0.12em;
+      }
+      .meme .who {
+        position: absolute;
+        right: 70px;
+        top: 24px;
+        bottom: 0;
+        width: 340px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+      }
+      .meme .who .ghost {
+        height: 320px;
+        width: auto;
+      }
+      .meme .mp.wrong .who {
+        filter: grayscale(1) brightness(0.85);
+        transform: scaleX(-1);
+      }
+      .meme .mp .mark {
+        left: 650px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+
+      /* tier: a ranked board, coloured labels on the left of each row */
+      #stage.tier {
+        background: #15171c;
+      }
+      .tier .textbox {
+        left: 60px;
+        top: 60px;
+        width: 440px;
+        height: 340px;
+        align-items: flex-start;
+      }
+      #stage.tier .headline {
+        width: 100%;
+        max-height: 100%;
+        color: #fff;
+        line-height: 0.95;
+      }
+      #stage.tier .headline .hl {
+        color: var(--marker, #ffd60a);
+      }
+      .tier .rows {
+        position: absolute;
+        z-index: 2;
+        right: 50px;
+        top: 50px;
+        width: 680px;
+        height: 580px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .tier .row {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        background: #262a33;
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .tier .row b {
+        width: 220px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 10px;
+        font:
+          400 var(--tier-label, 46px) / 1 'Anton',
+          'Inter',
+          sans-serif;
+        text-transform: uppercase;
+        text-align: center;
+        color: #111;
+        overflow: hidden;
+      }
+      .tier .row span {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        padding-left: 40px;
+        font:
+          400 var(--tier-value, 84px) / 1 'Anton',
+          'Inter',
+          sans-serif;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        color: #fff;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .tier .visual {
+        left: 120px;
+        bottom: 20px;
+        width: 260px;
+        height: 280px;
+      }
+      .tier .visual .ghost {
+        width: 200px;
+        transform: rotate(-8deg);
+      }
+
+      /* notebook: lined paper, a marker title, up to 3 handwritten steps, a red note, the ghost taped on */
+      #stage.notebook {
+        background: #fffdf5 repeating-linear-gradient(#fffdf5 0 58px, #b9d3f0 58px 60px);
+        --ghost-line: #9aa3b5;
+      }
+      #stage.notebook::before {
+        content: '';
+        position: absolute;
+        left: 110px;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+        background: #f2a3a3;
+      }
+      .notebook .textbox {
+        left: 150px;
+        top: 30px;
+        width: 800px;
+        height: 170px;
+        align-items: center;
+      }
+      #stage.notebook .headline {
+        width: auto;
+        max-width: 100%;
+        font-family: 'PermanentMarker', 'Inter', sans-serif;
+        font-weight: 400;
+        letter-spacing: 0;
+        line-height: 1.05;
+        color: #1d3fbf;
+        text-shadow: none;
+        /* room for the marker's overhanging strokes, and for the turn */
+        padding: 0 0.1em;
+        margin-left: 14px;
+        transform: rotate(-2deg);
+      }
+      #stage.notebook .headline .hl {
+        background: #fff27a;
+        color: inherit;
+      }
+      .notebook .steps {
+        position: absolute;
+        z-index: 2;
+        left: 170px;
+        top: 220px;
+        width: 640px;
+        height: 360px;
+        margin: 0;
+        padding-left: 60px;
+        font:
+          400 var(--step-size, 66px) / 1.45 'PatrickHand',
+          'Inter',
+          sans-serif;
+        color: #222;
+        overflow: hidden;
+      }
+      .notebook .steps li {
+        white-space: nowrap;
+      }
+      .notebook .steps li::marker {
+        color: #e3161f;
+        font-weight: 700;
+      }
+      .notebook .note {
+        position: absolute;
+        z-index: 2;
+        left: 600px;
+        top: 588px;
+        font:
+          400 56px 'PermanentMarker',
+          'Inter',
+          sans-serif;
+        color: #e3161f;
+        transform: rotate(-4deg);
+        white-space: nowrap;
+      }
+      .notebook .visual {
+        right: 60px;
+        top: 236px;
+        width: 340px;
+        height: 380px;
+        align-items: flex-start;
+        transform: rotate(7deg);
+      }
+      .notebook .visual .ghost {
+        width: 300px;
+      }
+      .notebook .tape {
+        position: absolute;
+        z-index: 3;
+        right: 150px;
+        top: 226px;
+        width: 150px;
+        height: 46px;
+        background: rgba(255, 233, 168, 0.8);
+        transform: rotate(-12deg);
+      }
+
+      /* ---------- vertical: a Short's cover, 1080×1920 (html.vertical, render-thumbnails.mjs) ----------
+         Text stays in y 240–1540, x 60–1020: inside the 3:4 centre crop of profile grids (y 240–1680) and
+         above the bottom band where the Shorts shelf draws the title. Headline in the top half, the picture
+         (scene, photo, mascot) under it; the bottom band is picture only. Layouts: bold, question, title,
+         mood, card, generated (always text on top, over a tall 9:16 picture). */
+      :root.vertical,
+      :root.vertical body,
+      .vertical #stage {
+        width: 1080px;
+        height: 1920px;
+      }
+      .vertical #stage .logo,
+      .vertical #stage.title .logo {
+        left: 80px;
+        right: auto;
+        top: 140px;
+        bottom: auto;
+      }
+      .vertical #stage .sticker {
+        left: auto;
+        right: 80px;
+        top: 150px;
+      }
+      .vertical #stage.bold .sticker {
+        right: auto;
+        left: 86px;
+        top: 270px;
+      }
+      .vertical .pic.shade::after {
+        background: linear-gradient(rgba(0, 0, 0, 0.6), transparent 50%);
+      }
+      .vertical .bold .textbox {
+        left: 80px;
+        width: 920px;
+        top: 300px;
+        height: 680px;
+      }
+      .vertical .bold.full .textbox {
+        width: 920px;
+        height: 1180px;
+      }
+      .vertical .bold.has-sticker .textbox {
+        top: 400px;
+        height: 600px;
+      }
+      .vertical .bold .visual,
+      .vertical .card .visual {
+        left: 0;
+        right: 0;
+        width: auto;
+        top: 1010px;
+        bottom: 330px;
+        height: auto;
+      }
+      .vertical .bold .visual .ghost,
+      .vertical .card .visual .ghost {
+        width: 470px;
+        margin-bottom: 0;
+      }
+      .vertical .visual svg.doodle {
+        width: 640px;
+        height: 520px;
+        margin-bottom: 0;
+      }
+      .vertical .question .textbox {
+        left: 60px;
+        right: 60px;
+        top: 250px;
+        height: 560px;
+        align-items: flex-start;
+      }
+      .vertical .title .textbox {
+        left: 80px;
+        top: 290px;
+        width: 920px;
+        height: 620px;
+      }
+      .vertical .title .tag {
+        left: 86px;
+        bottom: auto;
+        top: 940px;
+        font-size: 54px;
+      }
+      .vertical .mood .textbox {
+        left: 80px;
+        top: 270px;
+        width: 920px;
+        height: 520px;
+      }
+      .vertical .card .textbox {
+        left: 70px;
+        top: 280px;
+        width: 940px;
+        height: 640px;
+      }
+      /* generated cover: the sentence in the top band, the picture's subject under it (thumb-image.mjs) */
+      .vertical .generated.side-top .textbox {
+        left: 70px;
+        right: 70px;
+        top: 250px;
+        height: 640px;
+      }
+      .vertical .generated.side-top.has-sticker .textbox {
+        top: 370px;
+        height: 540px;
+      }
+      .vertical #stage.generated .sticker {
+        right: auto;
+        left: 86px;
+        top: 262px;
+      }
+      .vertical .generated .pic.shade-top::after {
+        background: linear-gradient(rgba(4, 10, 28, 0.6), transparent 50%);
+      }
+      /* more layouts on a cover: text in the safe zone (y 240–1540), the visual under it */
+      .vertical #stage.more .sticker {
+        right: 80px;
+        left: auto;
+        top: 150px;
+      }
+      .vertical .number .numbox {
+        left: 60px;
+        width: 960px;
+        top: 250px;
+        height: 620px;
+        justify-content: center;
+      }
+      .vertical .number .textbox {
+        left: 80px;
+        width: 920px;
+        top: 900px;
+        height: 320px;
+        justify-content: center;
+      }
+      .vertical #stage.number .headline {
+        text-align: center;
+      }
+      .vertical .number .visual {
+        left: 0;
+        right: 0;
+        width: auto;
+        top: 1240px;
+        height: 420px;
+      }
+      .vertical .number .visual .ghost {
+        width: 340px;
+        margin-bottom: 0;
+      }
+      .vertical .split .half.l {
+        clip-path: polygon(0 0, 100% 0, 100% 46%, 0 54%);
+      }
+      .vertical .split .half.r {
+        clip-path: polygon(0 54%, 100% 46%, 100% 100%, 0 100%);
+      }
+      .vertical .split .textbox {
+        left: 70px;
+        right: 70px;
+        top: 250px;
+        height: 400px;
+      }
+      .vertical .split .label {
+        font-size: 64px;
+      }
+      .vertical .split .label.l {
+        left: 70px;
+        top: 680px;
+      }
+      .vertical .split .label.r {
+        left: 70px;
+        right: auto;
+        top: 1100px;
+      }
+      .vertical .split .obj {
+        width: 380px;
+      }
+      .vertical .split .obj.l {
+        left: auto;
+        right: 90px;
+        top: 660px;
+      }
+      .vertical .split .obj.r {
+        right: 90px;
+        top: 1140px;
+      }
+      .vertical .split .mark.l {
+        left: 160px;
+        right: auto;
+        top: 790px;
+      }
+      .vertical .split .mark.r {
+        left: 160px;
+        right: auto;
+        top: 1220px;
+      }
+      .vertical .proof .window {
+        left: 60px;
+        width: 960px;
+        top: 260px;
+        height: 660px;
+      }
+      .vertical .proof .textbox {
+        left: 70px;
+        width: 940px;
+        top: 950px;
+        height: 420px;
+      }
+      .vertical .proof .textbox {
+        align-items: flex-start;
+      }
+      .vertical .proof .visual {
+        left: 0;
+        right: 0;
+        width: auto;
+        top: 1300px;
+        bottom: 60px;
+        height: auto;
+      }
+      .vertical .proof .visual .ghost {
+        width: 400px;
+      }
+      .vertical .redacted .doc {
+        left: 150px;
+        top: 280px;
+        width: 780px;
+        height: 740px;
+        font-size: 40px;
+      }
+      .vertical .redacted .doc .t {
+        font-size: 34px;
+      }
+      .vertical .redacted .textbox {
+        left: 90px;
+        right: 90px;
+        width: auto;
+        top: 980px;
+        height: 520px;
+      }
+      .vertical .news .bar {
+        left: 80px;
+        top: 270px;
+        font-size: 62px;
+      }
+      .vertical .news .textbox {
+        left: 80px;
+        width: 920px;
+        top: 380px;
+        height: 560px;
+      }
+      .vertical .news .visual {
+        left: 0;
+        right: 0;
+        width: auto;
+        top: 980px;
+        height: 400px;
+      }
+      .vertical .news .ticker {
+        left: 60px;
+        right: 60px;
+        width: auto;
+        bottom: auto;
+        top: 1420px;
+        font-size: 28px;
+        padding: 16px 30px;
+      }
+      .vertical .minimal .kicker {
+        left: 84px;
+        top: 280px;
+        font-size: 46px;
+      }
+      .vertical .minimal .textbox {
+        left: 80px;
+        width: 920px;
+        top: 350px;
+        height: 600px;
+      }
+      .vertical .minimal .visual {
+        left: 40px;
+        right: 40px;
+        top: 1000px;
+        height: 520px;
+      }
+      .vertical .minimal .visual svg.doodle {
+        width: 580px;
+        height: 460px;
+      }
+      .vertical .minimal .visual .ghost {
+        width: 300px;
+      }
+      .vertical .cinematic .bars {
+        border-top-width: 190px;
+        border-bottom-width: 190px;
+      }
+      .vertical .cinematic .textbox {
+        left: 80px;
+        width: 920px;
+        top: 260px;
+        height: 560px;
+      }
+      .vertical .cinematic .tag {
+        font-size: 38px;
+      }
+      .vertical .cinematic .visual {
+        left: 0;
+        right: 0;
+        top: 1000px;
+        bottom: 380px;
+      }
+      .vertical .cinematic .visual .ghost {
+        width: 480px;
+      }
+      .vertical .meme .mp {
+        height: 960px;
+      }
+      .vertical .meme .mp.p1 {
+        top: 960px;
+      }
+      .vertical .meme .ptext-box {
+        left: 80px;
+        width: 920px;
+        height: 280px;
+      }
+      .vertical .meme .p0 .ptext-box {
+        top: 270px;
+      }
+      .vertical .meme .p1 .ptext-box {
+        top: 40px;
+      }
+      .vertical .meme .who {
+        left: 0;
+        right: 0;
+        width: auto;
+      }
+      .vertical .meme .p0 .who {
+        top: 570px;
+        bottom: 30px;
+      }
+      .vertical .meme .p1 .who {
+        top: 340px;
+        bottom: 260px;
+      }
+      .vertical .meme .who .ghost {
+        height: 360px;
+      }
+      .vertical .meme .mp .mark {
+        left: auto;
+        right: 110px;
+        top: auto;
+        transform: none;
+      }
+      .vertical .meme .p0 .mark {
+        top: 620px;
+      }
+      .vertical .meme .p1 .mark {
+        top: 380px;
+      }
+      .vertical .tier .textbox {
+        left: 80px;
+        width: 920px;
+        top: 260px;
+        height: 320px;
+      }
+      .vertical .tier .rows {
+        left: 70px;
+        right: 70px;
+        width: auto;
+        top: 620px;
+        height: 880px;
+      }
+      .vertical .tier .row b {
+        width: 280px;
+      }
+      .vertical .tier .visual {
+        left: auto;
+        right: 80px;
+        top: 1530px;
+        bottom: auto;
+        width: 260px;
+        height: 320px;
+      }
+      .vertical #stage.notebook::before {
+        left: 90px;
+      }
+      .vertical .notebook .textbox {
+        left: 120px;
+        width: 880px;
+        top: 260px;
+        height: 320px;
+      }
+      .vertical .notebook .steps {
+        left: 120px;
+        top: 620px;
+        width: 880px;
+        height: 600px;
+      }
+      .vertical .notebook .note {
+        left: 140px;
+        top: 1260px;
+        font-size: 64px;
+      }
+      .vertical .notebook .visual {
+        right: 70px;
+        top: 1250px;
+        width: 320px;
+        height: 330px;
+      }
+      .vertical .notebook .visual .ghost {
+        width: 260px;
+      }
+      .vertical .notebook .tape {
+        right: 150px;
+        top: 1240px;
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute">
+      <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="7" />
+        <feDisplacementMap in="SourceGraphic" scale="9" />
+      </filter>
+    </svg>
+    <div id="stage"></div>
+    <script>
+      /*DOODLES*/
+    </script>
+    <script>
+      /*SCENES*/
+    </script>
+    <script>
+      window.V = /*VARIANT*/ null
+      window.LOGO = '__LOGO__'
+      window.PHOTO = '__PHOTO__'
+      window.GENIMG = '__GENIMG__'
+      window.LOGOS = /*LOGOS*/ null
+    </script>
+    <script>
+      ;(function () {
+        const V = window.V || {}
+        const stage = document.getElementById('stage')
+        const layout = V.layout || 'bold'
+        // a Short's cover (1080×1920): the renderer puts class="vertical" on <html>
+        const VERT = document.documentElement.classList.contains('vertical')
+        // the layouts that bring their own ground and type (thumbnail playbook › More layouts)
+        const MORE = [
+          'number',
+          'split',
+          'proof',
+          'redacted',
+          'news',
+          'minimal',
+          'cinematic',
+          'meme',
+          'tier',
+          'notebook'
+        ]
+        const more = MORE.includes(layout)
+        stage.className =
+          layout +
+          (more ? ' more' : '') +
+          (V.theme === 'light' ? ' light' : '') +
+          (V.paint ? ' paint' : '') +
+          // the reaction look (thumbnail playbook › Reaction look): only on a generated picture
+          (layout === 'generated' && V.look === 'reaction' ? ' look-reaction' : '')
+        const esc = (s) =>
+          String(s ?? '').replace(
+            /[&<>"]/g,
+            (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
+          )
+        // a generated picture, or a layout with its own ground, is the whole frame: the channel logo only when
+        // asked for ("logo": true)
+        const hasLogo =
+          (layout === 'generated' || more ? V.logo === true : V.logo !== false) &&
+          window.LOGO &&
+          window.LOGO !== '__LOGO__'
+        const hasPhoto = !!(window.PHOTO && window.PHOTO !== '__PHOTO__')
+        if (hasLogo) {
+          stage.classList.add('has-logo')
+          const img = document.createElement('img')
+          img.className = 'logo'
+          img.src = window.LOGO
+          stage.appendChild(img)
+        }
+
+        // ---------- the ghost mascot (static poses) ----------
+        const ghost = (pose) => {
+          // arm path points up-left from the shoulder; rotate() swings it
+          const arm = 'M0 0 C-24 -2 -44 -18 -48 -40 C-30 -32 -12 -28 6 -24 Z'
+          const armR = 'M0 0 C24 -2 44 -18 48 -40 C30 -32 12 -28 -6 -24 Z'
+          const ang = { neutral: [-80, 80], shrug: [-18, 18], shock: [22, -22], wave: [-80, 40] }[
+            pose
+          ] || [-80, 80]
+          const st =
+            'fill:var(--ghost);stroke:var(--ghost-line);stroke-width:4;stroke-linejoin:round'
+          const eyeRy = pose === 'shock' ? 19 : 15
+          const mouth =
+            pose === 'shock'
+              ? '<ellipse cx="0" cy="-94" rx="11" ry="15" style="fill:var(--second)"/>'
+              : pose === 'shrug'
+                ? '<path d="M-16 -98 Q-6 -104 2 -98 T18 -98" style="fill:none;stroke:var(--second);stroke-width:5.5;stroke-linecap:round"/>'
+                : '<path d="M-17 -104 Q0 -84 17 -104" style="fill:none;stroke:var(--second);stroke-width:5.5;stroke-linecap:round"/>'
+          const extra =
+            pose === 'shrug'
+              ? '<text x="70" y="-196" style="font:900 72px Inter, sans-serif;fill:var(--accent)">?</text>'
+              : pose === 'shock'
+                ? '<path d="M-96 -214 l-18 -22 M0 -236 v-26 M96 -214 l18 -22" style="stroke:var(--accent);stroke-width:8;stroke-linecap:round"/>'
+                : ''
+          return (
+            '<svg class="ghost" viewBox="-130 -270 260 292">' +
+            '<ellipse cx="0" cy="14" rx="62" ry="9" style="fill:rgba(0,0,0,.22)"/>' +
+            '<g transform="translate(-74 -70) rotate(' +
+            ang[0] +
+            ')"><path d="' +
+            arm +
+            '" style="' +
+            st +
+            '"/></g>' +
+            '<g transform="translate(74 -70) rotate(' +
+            ang[1] +
+            ')"><path d="' +
+            armR +
+            '" style="' +
+            st +
+            '"/></g>' +
+            '<path d="M-80 0 V-132 A80 80 0 0 1 80 -132 V0 q-13.3 -18 -26.7 0 q-13.3 18 -26.7 0 q-13.3 -18 -26.7 0 q-13.3 18 -26.7 0 q-13.3 -18 -26.7 0 q-13.3 18 -26.7 0 Z" style="' +
+            st +
+            '"/>' +
+            '<ellipse cx="-46" cy="-104" rx="13" ry="7" style="fill:var(--accent);opacity:.5"/><ellipse cx="46" cy="-104" rx="13" ry="7" style="fill:var(--accent);opacity:.5"/>' +
+            '<ellipse cx="-26" cy="-136" rx="10" ry="' +
+            eyeRy +
+            '" style="fill:var(--second)"/><ellipse cx="26" cy="-136" rx="10" ry="' +
+            eyeRy +
+            '" style="fill:var(--second)"/>' +
+            '<circle cx="-22" cy="-142" r="3.6" style="fill:#fff"/><circle cx="30" cy="-142" r="3.6" style="fill:#fff"/>' +
+            mouth +
+            extra +
+            '</svg>'
+          )
+        }
+
+        // ---------- headline: one highlighted substring, an optional underlined one, [name] logos ----------
+        const text = String(V.text || '').trim()
+        const LOGOS = window.LOGOS || {}
+        const headline = (box) => {
+          const h = document.createElement('h1')
+          h.className = 'headline'
+          const marks = [
+            ['hl', V.highlight],
+            ['ul', V.underline]
+          ]
+            .map(([cls, w]) => ({ cls, s: w ? text.indexOf(w) : -1, w }))
+            .filter((m) => m.s >= 0)
+            .map((m) => ({ ...m, e: m.s + m.w.length }))
+            .sort((a, b) => a.s - b.s)
+          let html = ''
+          let at = 0
+          for (const m of marks) {
+            if (m.s < at) continue // overlaps the previous mark: the highlight wins
+            html += esc(text.slice(at, m.s)) + '<span class="' + m.cls + '">' + esc(m.w) + '</span>'
+            at = m.e
+          }
+          html += esc(text.slice(at))
+          // a logo never wraps away from the word before it ("page of [google]")
+          html = html.replace(/(^|\s)([^\s<>]+\s+)?\[([a-z0-9][\w.-]*)\]/gi, (t, pre, word, n) =>
+            LOGOS[n]
+              ? pre +
+                '<span class="nb">' +
+                (word || '') +
+                '<img class="inlogo" alt="' +
+                esc(n) +
+                '" src="' +
+                LOGOS[n] +
+                '"></span>'
+              : t
+          )
+          // generated: each written line is its own balanced block (no orphan "AI)" at the end of a line)
+          if (layout === 'generated' && !marks.some((m) => m.w.includes('\n')))
+            html = html
+              .split('\n')
+              .map((l) => '<span class="ln">' + l.trim() + '</span>')
+              .join('')
+          h.innerHTML = html
+          box.appendChild(h)
+          return h
+        }
+        const div = (cls, parent = stage) => {
+          const d = document.createElement('div')
+          d.className = cls
+          parent.appendChild(d)
+          return d
+        }
+        const markEl = (m) =>
+          m === 'wrong' || m === 'right'
+            ? '<div class="mark ' + m + '">' + (m === 'wrong' ? '✕' : '✓') + '</div>'
+            : ''
+
+        // ---------- the reaction look without a picture: glow, rays, the ghost reacting, sticker objects, an arrow ----------
+        // V.mascot = the ghost's pose (default shock); V.objects = 1–3 doodle names (assets/doodles.js), the first
+        // one is the arrow's target. Positions are per frame: the free side of a 16:9 thumbnail, or under the
+        // headline on a cover.
+        function drawReaction(pic, side) {
+          const rx = document.createElement('div')
+          rx.className = 'rx'
+          const L = side === 'right' // headline on the right: the picture goes left
+          if (!VERT) rx.style.setProperty('--rx-x', L ? '30%' : '70%')
+          else rx.style.setProperty('--rx-x', '50%')
+          if (VERT) rx.style.setProperty('--rx-y', '64%')
+          const pose = ['neutral', 'shrug', 'shock', 'wave'].includes(V.mascot) ? V.mascot : 'shock'
+          const objs = (Array.isArray(V.objects) ? V.objects : V.objects ? [V.objects] : [])
+            .filter((n) => window.DOODLE_NAMES && window.DOODLE_NAMES.includes(n))
+            .slice(0, 3)
+          const at = (o) =>
+            Object.entries(o)
+              .map(([k, v]) => k + ':' + (typeof v === 'number' ? v + 'px' : v))
+              .join(';')
+          // ghost + objects: [left|right, top, width, rotation]; a 16:9 frame mirrors when the text is on the right
+          // (the arrow below points at the first object)
+          const H = VERT
+            ? {
+                ghost: { left: 250, top: 1000, w: 580 },
+                objs: [
+                  [40, 930, 330, -10],
+                  [720, 950, 300, 9],
+                  [770, 1300, 220, -6]
+                ]
+              }
+            : {
+                // the picture side is the 520 px the 710 px headline box leaves free
+                ghost: { x: 30, top: 250, w: 400 },
+                objs: [
+                  [320, 390, 220, -9],
+                  [24, 24, 210, 10],
+                  [300, 60, 170, 7]
+                ]
+              }
+          let html = '<div class="rays"></div>'
+          const g = H.ghost
+          html +=
+            '<div class="ghost" style="' +
+            at(
+              VERT
+                ? { left: g.left, top: g.top, width: g.w }
+                : { [L ? 'left' : 'right']: g.x, top: g.top, width: g.w }
+            ) +
+            '">' +
+            ghost(pose) +
+            '</div>'
+          const boxes = []
+          objs.forEach((n, i) => {
+            const [x, y, w, r] = H.objs[i]
+            const pos = VERT ? { left: x, top: y } : { [L ? 'left' : 'right']: x, top: y }
+            boxes.push({ x, y, w, i })
+            html +=
+              '<div class="obj" style="' +
+              at({ ...pos, width: w, transform: 'rotate(' + r + 'deg)' }) +
+              '">' +
+              window.doodle(n) +
+              '</div>'
+          })
+          html += '<div class="vig"></div>'
+          rx.innerHTML = html
+          pic.appendChild(rx)
+          // a thick red curved arrow at the first object (from the ghost's side)
+          if (boxes.length) {
+            const W = VERT ? 1080 : 1280
+            const b = boxes[0]
+            const cx = VERT ? b.x + b.w / 2 : L ? b.x + b.w / 2 : W - b.x - b.w / 2
+            const cy = b.y + b.w * 0.42
+            // from above the object, bending away from the headline
+            const sx = VERT ? cx + 120 : cx + (L ? -30 : 30)
+            const sy = VERT ? cy - 200 : cy - 230
+            const ex = VERT ? cx + 40 : cx
+            const ey = cy - 80
+            const mx = (sx + ex) / 2 + (VERT ? 70 : L ? -70 : 70)
+            const my = (sy + ey) / 2 - (VERT ? 40 : 0)
+            const ang = Math.atan2(ey - my, ex - mx)
+            const hx = (d, a) => ex - d * Math.cos(ang + a)
+            const hy = (d, a) => ey - d * Math.sin(ang + a)
+            const svg =
+              '<svg class="arrow" style="left:0;top:0;width:' +
+              W +
+              'px;height:' +
+              (VERT ? 1920 : 720) +
+              'px">' +
+              '<path d="M' +
+              sx +
+              ' ' +
+              sy +
+              ' Q' +
+              mx +
+              ' ' +
+              my +
+              ' ' +
+              hx(20, 0) +
+              ' ' +
+              hy(20, 0) +
+              '" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round"/>' +
+              '<path d="M' +
+              sx +
+              ' ' +
+              sy +
+              ' Q' +
+              mx +
+              ' ' +
+              my +
+              ' ' +
+              hx(20, 0) +
+              ' ' +
+              hy(20, 0) +
+              '" fill="none" stroke="#e01e1e" stroke-width="20" stroke-linecap="round"/>' +
+              '<path d="M' +
+              ex +
+              ' ' +
+              ey +
+              ' L' +
+              hx(58, 0.55) +
+              ' ' +
+              hy(58, 0.55) +
+              ' L' +
+              hx(58, -0.55) +
+              ' ' +
+              hy(58, -0.55) +
+              ' Z" fill="#e01e1e" stroke="#fff" stroke-width="7" stroke-linejoin="round"/></svg>'
+            rx.insertAdjacentHTML('beforeend', svg)
+          }
+        }
+
+        // ---------- helpers for the more layouts ----------
+        // the visual: the photo, else V.doodle, else the ghost in `pose` (V.mascot wins; "none" draws nothing)
+        const visualHtml = (pose) => {
+          const p = V.mascot || pose
+          return hasPhoto
+            ? '<img class="photo" src="' + window.PHOTO + '">'
+            : V.doodle && window.doodle
+              ? window.doodle(V.doodle)
+              : p && p !== 'none'
+                ? ghost(p)
+                : ''
+        }
+        const okDoodle = (n) => !!(window.DOODLE_NAMES && window.DOODLE_NAMES.includes(n))
+        const glyph = (mark, cls, parent) => {
+          if (mark !== 'wrong' && mark !== 'right') return
+          div('mark ' + mark + ' ' + cls, parent).textContent = mark === 'wrong' ? '✕' : '✓'
+        }
+        const later = [] // more texts fitted after the headline: [element, start px, min px]
+
+        let h1 = null
+        const fits = [] // elements that must not overflow
+        const FEED = ['question', 'title', 'mood', 'card']
+        if (layout === 'generated') {
+          // the generated picture, full-bleed, darkened a little behind the headline's side
+          // a Short's cover: always on top (the safe zone is the upper part of the tall frame)
+          const side = VERT
+            ? 'top'
+            : ['right', 'left', 'top'].includes(V.textSide)
+              ? V.textSide
+              : 'right'
+          stage.classList.add('side-' + side)
+          const pic = div('pic shade-' + side)
+          if (window.GENIMG && window.GENIMG !== '__GENIMG__')
+            pic.innerHTML = '<img class="photo" src="' + window.GENIMG + '">'
+          else if (V.look === 'reaction') drawReaction(pic, side)
+          h1 = headline(div('textbox'))
+        } else if (FEED.includes(layout)) {
+          // the picture: the photo, or a scene (V.scene: { bg, cast, props } as on a scene slide).
+          // question / title / mood always have one (white text needs a picture behind it);
+          // card without a scene puts the photo, doodle or mascot on the right instead.
+          const pictured = layout !== 'card' || V.scene
+          if (pictured) {
+            const pic = div('pic' + (layout === 'card' ? '' : ' shade'))
+            if (hasPhoto && !V.scene)
+              pic.innerHTML = '<img class="photo" src="' + window.PHOTO + '">'
+            else if (window.scene) {
+              const fallback = {
+                bg: 'night',
+                cast: [
+                  V.paint
+                    ? 'robot:neutral'
+                    : 'ghost:' + (V.mascot && V.mascot !== 'none' ? V.mascot : 'neutral')
+                ]
+              }
+              const S = { ...(V.scene || fallback) }
+              // a lone character is the thumbnail's subject: draw it bigger than on a slide
+              const cast = (Array.isArray(S.cast) ? S.cast : S.cast ? [S.cast] : []).map((m) =>
+                typeof m === 'string' ? { who: m.split(':')[0], pose: m.split(':')[1] } : m
+              )
+              const boost = { question: 1.45, title: 1.4, mood: 1.5, card: 1.35 }[layout]
+              if (VERT) {
+                // the 16:9 scene fills the tall frame (only the middle ~600 px of its 1920 show), so the
+                // cast stands close together in the middle, at slide size, under the headline
+                const xs = { 1: [960], 2: [820, 1100], 3: [760, 960, 1160] }[cast.length] || []
+                const k = { 1: 0.85, 2: 0.62, 3: 0.5 }[cast.length] || 1
+                S.cast = cast.map((m, i) => ({ ...m, x: m.x ?? xs[i], size: m.size ?? k }))
+              } else if (cast.length === 1) S.cast = [{ ...cast[0], size: cast[0].size ?? boost }]
+              const sc = window.scene(S, {
+                textMode: VERT ? 'none' : layout === 'question' ? 'top' : 'left'
+              })
+              pic.innerHTML = sc.svg
+              // `focus`: the x in the 1920 scene to centre the tall crop on
+              const svg = VERT && pic.querySelector('svg.scene')
+              if (svg) {
+                const f = Math.min(1617, Math.max(303, Number(S.focus ?? 960)))
+                svg.setAttribute('viewBox', `${f - 960} 0 1920 1080`)
+              }
+            }
+          } else {
+            stage.classList.add('no-pic')
+            const pose = V.mascot || (hasPhoto ? 'none' : 'neutral')
+            const v = div('visual')
+            v.innerHTML = hasPhoto
+              ? '<img class="photo" src="' + window.PHOTO + '">'
+              : V.doodle && window.doodle
+                ? window.doodle(V.doodle)
+                : pose !== 'none'
+                  ? ghost(pose)
+                  : ''
+          }
+          h1 = headline(div('textbox'))
+          if (layout === 'title' && V.tag) div('tag').textContent = V.tag
+        } else if (layout === 'versus') {
+          h1 = headline(div('textbox'))
+          const panels = div('panels')
+          for (const side of ['left', 'right']) {
+            const p = V[side] || {}
+            const d = div('panel ' + (p.mark || ''), panels)
+            d.innerHTML =
+              (p.label ? '<div class="label">' + esc(p.label) + '</div>' : '') +
+              '<div class="lines">' +
+              (p.lines || []).map((l) => '<div>' + esc(l) + '</div>').join('') +
+              '</div>' +
+              markEl(p.mark)
+            fits.push(d)
+          }
+          const most = Math.max(
+            0,
+            ...['left', 'right'].flatMap((k) => (V[k]?.lines || []).map((l) => String(l).length))
+          )
+          panels.style.setProperty('--lines-size', (most > 22 ? 44 : most > 16 ? 50 : 56) + 'px')
+          div('vs').textContent = V.vsText || 'VS'
+        } else if (layout === 'chat') {
+          const win = div('window')
+          const bubbles = (V.chat || []).slice(0, 3)
+          const longest = Math.max(0, ...bubbles.map((b) => String(b.text || '').length))
+          win.style.setProperty(
+            '--bubble-size',
+            (longest > 50 ? 42 : longest > 32 ? 48 : 54) + 'px'
+          )
+          for (const b of bubbles) {
+            const d = div(
+              'bubble ' + (b.role === 'user' ? 'user' : 'ai') + ' ' + (b.mark || ''),
+              win
+            )
+            d.innerHTML = esc(b.text) + markEl(b.mark)
+          }
+          fits.push(win)
+          if (text) h1 = headline(div('textbox'))
+          const pose = V.mascot || 'neutral'
+          if (V.doodle && window.doodle) div('visual').innerHTML = window.doodle(V.doodle)
+          else if (pose !== 'none') div('visual').innerHTML = ghost(pose)
+        } else if (layout === 'number') {
+          // V.number: the figure ("90%", "3×", "20"); a trailing unit is drawn smaller
+          const n = document.createElement('h1')
+          n.className = 'num'
+          const raw = String(V.number ?? '').trim()
+          const m = raw.match(/^([^\d]*\d[\d.,]*)(.+)$/)
+          n.innerHTML = m ? esc(m[1]) + '<span class="unit">' + esc(m[2]) + '</span>' : esc(raw)
+          div('numbox').appendChild(n)
+          later.push([n, VERT ? 640 : 600, VERT ? 200 : 180])
+          if (text) h1 = headline(div('textbox'))
+          const vh = visualHtml('shock')
+          if (vh) div('visual').innerHTML = vh
+        } else if (layout === 'split') {
+          // V.left / V.right: { label, object (a doodle name), mark } — marks default to ✕ left, ✓ right
+          const sides = [
+            ['l', V.left || {}, 'wrong'],
+            ['r', V.right || {}, 'right']
+          ].map(([k, p, def]) => ({ k, p, mark: p.mark === undefined ? def : p.mark }))
+          for (const { k, mark } of sides) div('half ' + k + ' ' + (mark || 'plain'))
+          for (const { k, p, mark } of sides) {
+            if (p.label) div('label ' + k).textContent = p.label
+            const obj = p.object || p.doodle
+            if (obj && okDoodle(obj))
+              div('obj cutout ' + k + ' ' + (mark || '')).innerHTML = window.doodle(obj)
+            glyph(mark, k)
+          }
+          if (text) h1 = headline(div('textbox'))
+        } else if (layout === 'proof') {
+          // V.chat: 1–2 real bubbles; V.circle: the phrase that proves the claim, circled in red
+          const win = div('window')
+          const bubbles = (V.chat || []).slice(0, 2)
+          const longest = Math.max(0, ...bubbles.map((b) => String(b.text || '').length))
+          const size = VERT
+            ? longest > 90
+              ? 52
+              : longest > 60
+                ? 58
+                : 64
+            : longest > 90
+              ? 40
+              : longest > 60
+                ? 46
+                : 54
+          win.style.setProperty('--bubble-size', size + 'px')
+          let circled = false
+          for (const b of bubbles) {
+            const d = div('pb ' + (b.role === 'user' ? 'user' : 'ai'), win)
+            const t = String(b.text || '')
+            const at = V.circle && !circled ? t.indexOf(V.circle) : -1
+            if (at < 0) d.innerHTML = esc(t)
+            else {
+              circled = true
+              d.innerHTML =
+                esc(t.slice(0, at)) +
+                '<span class="circ">' +
+                esc(V.circle) +
+                '</span>' +
+                esc(t.slice(at + V.circle.length))
+            }
+          }
+          if (circled) win.dataset.circled = '1'
+          fits.push(win)
+          if (text) h1 = headline(div('textbox'))
+          const vh = visualHtml('shock')
+          if (vh) div('visual').innerHTML = vh
+        } else if (layout === 'redacted') {
+          // V.doc: { title, lines }; in "Label: value" the value is never drawn, only a black bar its length
+          const D = V.doc || {}
+          const bar = (n) => '<i style="width:' + Math.max(3, Math.min(n, 22)) * 0.6 + 'em"></i>'
+          div('doc').innerHTML =
+            (D.title ? '<div class="t">' + esc(D.title) + '</div>' : '') +
+            (D.lines || [])
+              .slice(0, 6)
+              .map((l) => {
+                const s = String(l)
+                const c = s.indexOf(':')
+                return c >= 0
+                  ? '<div class="row">' +
+                      esc(s.slice(0, c + 1)) +
+                      bar(s.slice(c + 1).trim().length) +
+                      '</div>'
+                  : '<div class="row all">' + bar(s.length) + '</div>'
+              })
+              .join('')
+          if (text) {
+            h1 = headline(div('textbox'))
+            h1.dataset.tilt = '1'
+          }
+        } else if (layout === 'news') {
+          // V.bar: the red label (default by the video's language); V.ticker: the line along the bottom
+          div('bar').textContent =
+            V.bar || (String(V.lang || '').startsWith('es') ? 'Última hora' : 'Breaking')
+          if (text) h1 = headline(div('textbox'))
+          const vh =
+            hasPhoto || V.doodle || (V.mascot && V.mascot !== 'none')
+              ? visualHtml('none')
+              : window.doodle
+                ? window.doodle('warning')
+                : ''
+          if (vh) div('visual').innerHTML = vh
+          if (V.ticker) div('ticker').textContent = V.ticker
+        } else if (layout === 'minimal') {
+          // one object (V.doodle) next to the ghost, a small V.kicker, a sentence-case headline
+          const pose = V.mascot || 'neutral'
+          const v = div('visual')
+          v.innerHTML = hasPhoto
+            ? '<img class="photo" src="' + window.PHOTO + '">'
+            : (V.doodle && window.doodle ? window.doodle(V.doodle) : '') +
+              (pose !== 'none' ? ghost(pose) : '')
+          if (V.kicker) div('kicker').textContent = V.kicker
+          if (text) h1 = headline(div('textbox'))
+        } else if (layout === 'cinematic') {
+          // letterbox, the subject dark and glowing, stacked words, a rule and V.tag under them
+          div('grid')
+          div('spot')
+          const vh = visualHtml('neutral')
+          if (vh) div('visual').innerHTML = vh
+          if (text) h1 = headline(div('textbox'))
+          div('rule')
+          if (V.tag) div('tag').textContent = V.tag
+          div('bars')
+        } else if (layout === 'meme') {
+          // V.panels: exactly 2 { text, mark, mascot }; the first is the old way (struck out, grey ghost)
+          ;(V.panels || []).slice(0, 2).forEach((p, i) => {
+            const mark = p.mark === undefined ? (i === 0 ? 'wrong' : 'right') : p.mark
+            const d = div('mp p' + i + ' ' + (mark || ''))
+            const t = document.createElement('h2')
+            t.className = 'ptext'
+            t.textContent = String(p.text || '')
+            div('ptext-box', d).appendChild(t)
+            later.push([t, VERT ? 170 : 130, VERT ? 80 : 56])
+            const pose = p.mascot || V.mascot || (mark === 'wrong' ? 'shrug' : 'neutral')
+            if (pose !== 'none') div('who', d).innerHTML = ghost(pose)
+            glyph(mark, '', d)
+          })
+        } else if (layout === 'tier') {
+          // V.rows: 2–4 { label, value, color }, best first
+          if (text) h1 = headline(div('textbox'))
+          const rows = div('rows')
+          const R = (V.rows || []).slice(0, 4)
+          const COLORS = ['#ff6b6b', '#ffd60a', '#4ade80', '#60a5fa']
+          const n = Math.max(R.length, 1)
+          const rowH = ((VERT ? 880 : 580) - 14 * (n - 1)) / n
+          const longV = Math.max(0, ...R.map((r) => String(r.value || '').length))
+          const longL = Math.max(0, ...R.map((r) => String(r.label || '').length))
+          const vs = VERT
+            ? longV > 10
+              ? 64
+              : longV > 7
+                ? 80
+                : 96
+            : longV > 10
+              ? 60
+              : longV > 7
+                ? 72
+                : 84
+          rows.style.setProperty('--tier-value', Math.round(Math.min(vs, rowH * 0.55)) + 'px')
+          rows.style.setProperty(
+            '--tier-label',
+            Math.round((longL > 9 ? 34 : longL > 6 ? 40 : 46) * (VERT ? 1.2 : 1)) + 'px'
+          )
+          R.forEach((r, i) => {
+            const d = div('row', rows)
+            d.innerHTML =
+              '<b class="tier-label" style="background:' +
+              esc(r.color || COLORS[i % COLORS.length]) +
+              '">' +
+              esc(r.label) +
+              '</b><span class="tier-value">' +
+              esc(r.value) +
+              '</span>'
+            fits.push(d.querySelector('b'), d.querySelector('span'))
+          })
+          const vh = visualHtml('neutral')
+          if (vh) div('visual').innerHTML = vh
+        } else if (layout === 'notebook') {
+          // a marker title, V.steps (≤ 3) in handwriting, V.note in red, the ghost taped on
+          if (text) {
+            h1 = headline(div('textbox'))
+            h1.dataset.tilt = '1'
+          }
+          const steps = (V.steps || []).slice(0, 3)
+          if (steps.length) {
+            const ol = document.createElement('ol')
+            ol.className = 'steps'
+            const longest = Math.max(...steps.map((x) => String(x).length))
+            const size = VERT
+              ? longest > 22
+                ? 64
+                : longest > 16
+                  ? 72
+                  : 80
+              : longest > 22
+                ? 50
+                : longest > 16
+                  ? 58
+                  : 66
+            ol.style.setProperty('--step-size', size + 'px')
+            ol.innerHTML = steps.map((x) => '<li>' + esc(x) + '</li>').join('')
+            stage.appendChild(ol)
+            fits.push(ol)
+          }
+          if (V.note) div('note').textContent = V.note
+          const vh = visualHtml('wave')
+          if (vh) {
+            div('visual').innerHTML = vh
+            if (!hasPhoto) div('tape')
+          }
+        } else {
+          const pose = V.mascot || (hasPhoto ? 'none' : 'neutral')
+          const dood = !hasPhoto && V.doodle && window.doodle
+          const visual = hasPhoto || dood || pose !== 'none'
+          if (!visual) stage.classList.add('full')
+          h1 = headline(div('textbox'))
+          if (visual) {
+            const v = div('visual')
+            v.innerHTML = hasPhoto
+              ? '<img class="photo" src="' + window.PHOTO + '">'
+              : dood
+                ? window.doodle(V.doodle)
+                : ghost(pose)
+          }
+        }
+        if (V.sticker) {
+          stage.classList.add('has-sticker')
+          div('sticker').textContent = V.sticker
+        }
+
+        // ---------- fit the headline: largest size that fits its box ----------
+        const fitsBox = (el) => {
+          if (
+            el.scrollWidth > el.clientWidth + 1 ||
+            el.scrollHeight > el.parentElement.clientHeight + 1
+          )
+            return false
+          // a tilted headline (reaction look): its turned corners must stay inside the box too
+          // (and the redacted stamp, the notebook title)
+          if (!stage.classList.contains('look-reaction') && !el.dataset.tilt) return true
+          const r = el.getBoundingClientRect()
+          const p = el.parentElement.getBoundingClientRect()
+          return (
+            r.left >= p.left - 1 &&
+            r.right <= p.right + 1 &&
+            r.top >= p.top - 1 &&
+            r.bottom <= p.bottom + 1
+          )
+        }
+        // [start, min] px for the more layouts' headlines: 16:9, then a cover
+        const MORE_SIZES = {
+          number: [
+            [110, 44],
+            [140, 70]
+          ],
+          split: [
+            [130, 60],
+            [170, 90]
+          ],
+          proof: [
+            [150, 70],
+            [180, 90]
+          ],
+          redacted: [
+            [170, 70],
+            [220, 100]
+          ],
+          news: [
+            [170, 72],
+            [210, 96]
+          ],
+          minimal: [
+            [110, 56],
+            [160, 80]
+          ],
+          cinematic: [
+            [170, 80],
+            [230, 110]
+          ],
+          tier: [
+            [140, 64],
+            [180, 90]
+          ],
+          notebook: [
+            [120, 56],
+            [150, 80]
+          ],
+          meme: [
+            [130, 56],
+            [170, 80]
+          ]
+        }
+        const moreSize = more ? MORE_SIZES[layout][VERT ? 1 : 0] : null
+        const MIN = moreSize
+          ? moreSize[1]
+          : VERT
+            ? layout === 'card'
+              ? 72
+              : layout === 'generated'
+                ? 84
+                : 110
+            : layout === 'card'
+              ? 56
+              : layout === 'generated'
+                ? 48
+                : 84
+        if (h1) {
+          const start = moreSize
+            ? moreSize[0]
+            : (VERT
+                ? { question: 280, title: 260, mood: 200, card: 140, bold: 230, generated: 170 }
+                : { question: 200, title: 240, mood: 160, card: 104, generated: 140 })[layout] ||
+              168
+          let size = V.textSize || start
+          const min = MIN
+          h1.style.fontSize = size + 'px'
+          while (size > min && !fitsBox(h1)) {
+            size -= 4
+            h1.style.fontSize = size + 'px'
+          }
+          window.TEXT_SIZE = size
+          // the card hugs its text once the size is set
+          if (layout === 'card') h1.parentElement.style.height = 'auto'
+          // vertical title: the tag sits right under the headline's last line
+          const tag = VERT && stage.querySelector('.tag')
+          if (tag) {
+            const range = document.createRange()
+            range.selectNodeContents(h1)
+            const rects = [...range.getClientRects()]
+            const bottom = rects.length
+              ? Math.max(...rects.map((r) => r.bottom))
+              : h1.getBoundingClientRect().bottom
+            tag.style.top = Math.round(bottom + 34) + 'px'
+          }
+          // a minimal cover: the object sits right under the headline, not at a fixed height
+          if (VERT && layout === 'minimal') {
+            const vis = stage.querySelector('.visual')
+            if (vis) vis.style.top = Math.round(h1.getBoundingClientRect().bottom + 70) + 'px'
+          }
+          // cinematic: the rule and the tag sit right under the headline
+          if (layout === 'cinematic') {
+            const range = document.createRange()
+            range.selectNodeContents(h1)
+            const rects = [...range.getClientRects()]
+            const bottom = rects.length
+              ? Math.max(...rects.map((r) => r.bottom))
+              : h1.getBoundingClientRect().bottom
+            stage.querySelector('.rule').style.top = Math.round(bottom + 26) + 'px'
+            const tg = stage.querySelector('.tag')
+            if (tg) tg.style.top = Math.round(bottom + 54) + 'px'
+          }
+        }
+        // proof: the bubbles start big and shrink until the window holds them (the circled phrase never wraps)
+        if (layout === 'proof') {
+          const win = stage.querySelector('.window')
+          const over = () =>
+            win.scrollHeight > win.clientHeight + 2 || win.scrollWidth > win.clientWidth + 2
+          let size = parseFloat(win.style.getPropertyValue('--bubble-size'))
+          while (size > 26 && over()) {
+            size -= 2
+            win.style.setProperty('--bubble-size', size + 'px')
+          }
+        }
+        // the other texts that size to their box (the number, the meme's panels)
+        const unfit = []
+        const laterSizes = later.map(([el, start, min]) => {
+          let size = start
+          el.style.fontSize = size + 'px'
+          while (size > min && !fitsBox(el)) {
+            size -= 4
+            el.style.fontSize = size + 'px'
+          }
+          if (!fitsBox(el)) unfit.push(el)
+          return size
+        })
+        // the meme's two panels read as a pair: the same size
+        if (layout === 'meme' && laterSizes.length > 1) {
+          const size = Math.min(...laterSizes)
+          later.forEach(([el]) => (el.style.fontSize = size + 'px'))
+        }
+
+        // the more layouts' own rules (thumbnail playbook › More layouts)
+        function moreChecks(issues, warnings) {
+          const count = (s) =>
+            String(s || '')
+              .split(/\s+/)
+              .filter((w) => /\w/.test(w)).length
+          const need = {
+            number: !String(V.number ?? '').trim() && '"number" (the figure: "90%", "3×")',
+            split: !(V.left && V.right) && '"left" and "right" ({ "label", "object", "mark" })',
+            proof: !(V.chat || []).length && '"chat": 1–2 real bubbles ({ "role", "text" })',
+            redacted: !(V.doc && (V.doc.lines || []).length) && '"doc": { "title", "lines" }',
+            meme: (V.panels || []).length !== 2 && '"panels": exactly 2 ({ "text", "mark" })',
+            tier: (V.rows || []).length < 2 && '"rows": 2–4 ({ "label", "value" })',
+            notebook: !(V.steps || []).length && '"steps": 1–3 short lines'
+          }[layout]
+          if (need) issues.push(layout + ' needs ' + need)
+          if (layout === 'meme') {
+            if (text) warnings.push('a meme draws no headline: put the words in "panels"')
+            ;(V.panels || []).forEach((p, i) => {
+              const w = count(p.text)
+              if (w > 6) issues.push('panel ' + (i + 1) + ' has ' + w + ' words (max 6, aim ≤ 4)')
+              else if (w > 4) warnings.push('panel ' + (i + 1) + ' has ' + w + ' words; 4 or fewer')
+            })
+          } else if (!text) issues.push(layout + ' needs a "text" headline')
+          if (layout === 'number' && String(V.number ?? '').trim().length > 5)
+            warnings.push(
+              'number "' + V.number + '" is long: a figure of 4 characters or fewer reads at 168 px'
+            )
+          if (layout === 'proof') {
+            if (!V.circle)
+              warnings.push('no "circle": mark the phrase in the bubble that proves the headline')
+            else if (!stage.querySelector('.window[data-circled]'))
+              issues.push('circle "' + V.circle + '" is not in any bubble (copy it exactly)')
+          }
+          if (layout === 'split')
+            for (const k of ['left', 'right'])
+              if (V[k]?.label && V[k].label.length > 12)
+                warnings.push(k + ' label is over 12 characters')
+          if (layout === 'redacted' && (V.doc?.lines || []).length > 6)
+            warnings.push('only the first 6 doc lines are drawn')
+          if (layout === 'tier' && (V.rows || []).length > 4)
+            warnings.push('only the first 4 rows are drawn')
+          if (layout === 'notebook') {
+            if ((V.steps || []).length > 3) warnings.push('only the first 3 steps are drawn')
+            ;(V.steps || []).forEach((x, i) => {
+              if (count(x) > 5) warnings.push('step ' + (i + 1) + ' is over 5 words')
+            })
+            if (V.note && V.note.length > 18) warnings.push('note is over 18 characters')
+          }
+          if (layout === 'news') {
+            const t = stage.querySelector('.ticker')
+            if (t && t.scrollWidth > t.clientWidth + 2)
+              warnings.push(
+                'the ticker is cut off at the edge (fine for a ticker, but the end is lost)'
+              )
+          }
+          if (layout === 'cinematic') {
+            const tg = stage.querySelector('.tag')
+            if (tg && tg.getBoundingClientRect().bottom > (VERT ? 1730 : 664))
+              issues.push('the tag runs into the letterbox bar: shorten the headline')
+          }
+          for (const el of unfit)
+            issues.push('a ' + el.className + " doesn't fit even at its smallest size: shorten it")
+        }
+
+        window.check = function () {
+          const issues = []
+          const warnings = []
+          const words = text.split(/\s+/).filter((w) => /\w/.test(w)).length
+          if (layout === 'generated') {
+            // a joke sentence (set-up + punchline): longer, but the punchline must still read small;
+            // a cover is read on a phone shelf, so it's held shorter
+            const [maxW, aimW] = VERT ? [15, 10] : [22, 15]
+            if (words > maxW)
+              issues.push(
+                'headline has ' +
+                  words +
+                  ' words (max ' +
+                  maxW +
+                  ' on a generated ' +
+                  (VERT ? 'cover' : 'thumbnail') +
+                  ', aim for ≤ ' +
+                  aimW +
+                  ')'
+              )
+            else if (words > aimW)
+              warnings.push(
+                'headline has ' +
+                  words +
+                  ' words; ' +
+                  aimW +
+                  ' or fewer reads better (the highlight carries the rest)'
+              )
+            if (!V.highlight)
+              warnings.push(
+                'no highlight: mark the punchline, the part that still reads at 168 px wide'
+              )
+            const size = window.TEXT_SIZE || 0
+            if (size && size < (VERT ? 96 : 60))
+              warnings.push(
+                'the sentence only fits at ' +
+                  size +
+                  'px: at ' +
+                  (VERT ? '120' : '168') +
+                  ' px only the highlight reads; cut the set-up'
+              )
+          } else {
+            // [max, aim] words; the more layouts carry part of the claim elsewhere (the figure, the rows…)
+            const LIMITS = {
+              number: [7, 5],
+              news: [6, 5],
+              minimal: [7, 5],
+              redacted: [4, 3],
+              cinematic: [4, 3],
+              tier: [4, 3]
+            }
+            const [maxW, aimW] = LIMITS[layout] || [5, 4]
+            if (words > maxW)
+              issues.push(
+                'headline has ' + words + ' words (max ' + maxW + ', aim for ≤ ' + aimW + ')'
+              )
+            else if (words > aimW)
+              warnings.push('headline has ' + words + ' words; ' + aimW + ' or fewer reads better')
+          }
+          if (more) moreChecks(issues, warnings)
+          if (V.highlight && text.indexOf(V.highlight) < 0)
+            issues.push('highlight "' + V.highlight + '" is not in the text')
+          if (V.underline && text.indexOf(V.underline) < 0)
+            issues.push('underline "' + V.underline + '" is not in the text')
+          if (h1 && !fitsBox(h1))
+            issues.push('headline does not fit even at ' + MIN + 'px: shorten it')
+          if (VERT && (layout === 'chat' || layout === 'versus'))
+            issues.push(
+              `"${layout}" doesn't read on a phone cover: use bold, question, title, mood, card or generated`
+            )
+          const tagMax = layout === 'cinematic' ? 32 : 24
+          if (V.tag && V.tag.length > tagMax) warnings.push('tag is over ' + tagMax + ' characters')
+          for (const el of fits)
+            if (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2)
+              issues.push('a ' + el.className.split(' ')[0] + ' overflows: shorten its text')
+          if (V.sticker && V.sticker.length > 14) warnings.push('sticker is over 14 characters')
+          const texts = stage.querySelectorAll(
+            '.headline, .sticker, .tag, .bubble, .panel .lines > div, .num, .label, .pb, .bar, .ticker, .kicker, .ptext, .tier-label, .tier-value, .steps, .note'
+          )
+          if (VERT) {
+            // a cover: text inside the 3:4 grid crop (y 240–1680) and above the shelf's title band (1540)
+            texts.forEach((el) => {
+              const r = el.getBoundingClientRect()
+              if (r.top < 236 || r.bottom > 1544 || r.left < 56 || r.right > 1024)
+                issues.push(
+                  'a ' +
+                    el.className.split(' ')[0] +
+                    ' leaves the cover safe zone (x 60–1020, y 240–1540): shorten it'
+                )
+            })
+          } else {
+            // YouTube draws the video length in the bottom-right corner
+            const zone = { l: 1110, t: 640 }
+            texts.forEach((el) => {
+              const r = el.getBoundingClientRect()
+              if (r.right > zone.l && r.bottom > zone.t)
+                warnings.push(
+                  'text reaches the bottom-right corner, where YouTube shows the duration'
+                )
+            })
+          }
+          return {
+            issues: [...new Set(issues)],
+            warnings: [...new Set(warnings)],
+            textSize: window.TEXT_SIZE || null,
+            words
+          }
+        }
+      })()
+    </script>
+  </body>
+</html>

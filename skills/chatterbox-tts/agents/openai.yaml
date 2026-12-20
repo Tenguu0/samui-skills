@@ -1,0 +1,5 @@
+interface:
+  display_name: "Chatterbox TTS (local)"
+  short_description: "Clone a voice or read English lines locally with Chatterbox Nano and Turbo, on a laptop CPU"
+policy:
+  allow_implicit_invocation: true

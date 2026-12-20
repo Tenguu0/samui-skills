@@ -1,0 +1,5 @@
+name: "clip-subtitles"
+title: "Subtitle Klip Video"
+description: "Edit subtitle massal dan render subtitle berformat ke klip video vertikal saat the user butuh teks di videonya."
+category: "Work and knowledge"
+include_in_prompt: false

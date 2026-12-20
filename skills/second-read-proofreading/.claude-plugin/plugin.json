@@ -1,0 +1,24 @@
+{
+  "name": "second-read",
+  "version": "0.3.2",
+  "description": "Contextual editing and proofreading for any draft: reads it in the reader's order, proposes source-anchored edits, asks where a first-time reader may diverge from your intent, and exports the revision you approve. Read it twice. Send it once.",
+  "author": {
+    "name": "Christoforos Kapsalis",
+    "url": "https://c-kapsalis.github.io/"
+  },
+  "homepage": "https://github.com/C-Kapsalis/second-read",
+  "repository": "https://github.com/C-Kapsalis/second-read",
+  "license": "MIT",
+  "keywords": [
+    "editing",
+    "proofreading",
+    "copywriting",
+    "documentation",
+    "technical-writing",
+    "diataxis",
+    "essays"
+  ],
+  "skills": [
+    "./"
+  ]
+}

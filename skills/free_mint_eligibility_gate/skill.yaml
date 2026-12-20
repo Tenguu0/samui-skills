@@ -1,0 +1,29 @@
+name: free_mint_eligibility_gate
+title: Free mint gate and Agentic confirmation
+description: Check a free NFT or token mint against four eligibility gates before auto-minting it, and retry a Binance Agentic Wallet confirmation that never arrives without a duplicate order or approval.
+category: Finance
+include_in_prompt: true
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - message:assistant-msg-c4454495
+  - message:assistant-msg-1a18eba3
+  - b1af887a
+  - e8d3d6c5
+  - 13d83f72
+  - message:assistant-msg-264eafc0
+  - '26111200002036048593'
+  - '26111200002036099477'
+  - '26111300002037565905'
+  - '351716'
+  - '351803'
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: Within 14 days after install, at least 2 free mint candidates are presented or minted through the merged skill with live on-chain activity, Treasury or liquidity status, and social recency plus engagement named, no candidate is presented with a site claim contradicting the chain or a zero Treasury unflagged, and any Binance Agentic confirmation that produces no prompt is retried only after expiry and on-chain verification with no second live order and no double mint or approval. If fewer than 2 candidates occur and no confirmation failure occurs, the result is inconclusive rather than a pass.
+    window_days: 14
+  needs_review: false
+  rationale: The run brief counts 10 active learned skills, so consolidation comes before adding more. free_mint_eligibility_gate (review_after 2026-12-11) and agentic_confirmation_retry (review_after 2026-11-27) are sequential stages of one Binance Agentic free-mint workflow, gating a candidate and then recovering a missing confirmation for its mint or approval, and both measurement windows have passed against the 2026-12-13 run clock. The retry skill was include_in_prompt false while the gate skill is true, so merging puts the expiry and on-chain verification guard in front of every mint instead of leaving it to search. Every instruction from both files is preserved in the merged document, and the superseded skill is retired in the same batch under the same finding.
+  review_after: 2026-12-27T07:33:40.926156+00:00
+  reviewed_at: 2026-12-13T07:33:40.926156+00:00
+  run_id: sirun_739e07197ffe4768bf2f7ec2cd846376

@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use or cite this software, please cite it as below."
+title: "video-subtitles"
+abstract: "Claude Code skill that transcribes a video and adds translated subtitles."
+type: software
+authors:
+  - given-names: "Ömer Faruk"
+    family-names: Demiral
+    website: "https://ofd.works"
+repository-code: "https://github.com/omerfarukdemiral/video-subtitles"
+url: "https://ofd.works/projeler/video-subtitles"
+license: MIT

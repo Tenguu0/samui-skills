@@ -1,0 +1,4 @@
+[2026-12-08 01:00:54.158 WIB] FIRE mecha_free to=0xEEe31D337866a57cD59fdECc8B6e6548e182Ea78 value=0 BNB (0 wei) cap=0.0 BNB sig=mint(uint256) args=[2]
+[2026-12-08 01:00:54.180 WIB] clock offset +0ms (none)
+[2026-12-08 01:01:02.218 WIB] baw status UNKNOWN | from null | rpc serene-thrilling-sea.bsc.quiknode.pro:ERR rpc-bsc.48.club:ERR bsc.rpc.blxrbdn.com:ERR 0.48.club:ERR bsc-dataseed.bnbchain.org:ERR bsc-dataseed1.ninicoin.io:ERR
+[2026-12-08 01:01:02.219 WIB] STOP baw wallet status = UNKNOWN. Not running auth signin. Ask the user to reconnect (auth signin is a user-approved step).

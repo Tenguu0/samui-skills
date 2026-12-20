@@ -1,0 +1,398 @@
+# Samui Skills
+
+Koleksi skill Muse milik Tenguu0 (Zulfan), dipublikasikan 20 Desember 2026.
+
+Total: **388 skill** di folder `skills/`.
+
+Catatan: file rahasia (`.env`, kunci, token), `.venv`, `node_modules`, cache, dan `.git` bersarang dikecualikan dari repo ini.
+
+## Daftar skill
+
+- [`agent-reach`](skills/agent-reach/) — Agent Reach kanal publik saja untuk Zulfan — cari/baca konten publik X, Reddit, YouTube, Bilibili, GitHub, RSS, web. DILARANG menyalin sesi login Chrome, login,
+- [`agentic_confirmation_retry`](skills/agentic_confirmation_retry/) — Binance Agentic confirmation retry
+- [`agentware-winners-patterns`](skills/agentware-winners-patterns/) — Pola menang Agentware 2026 untuk hackathon agent unattended — pekerjaan nyata selesai tanpa manusia, model tanpa tools, guardrails ditegakkan kode bukan prompt,
+- [`ai-hack-tools`](skills/ai-hack-tools/) — AI Hack Tools — AI Security Tool Stack
+- [`ai-seo`](skills/ai-seo/) — When the user wants to get cited and recommended in AI answers (ChatGPT, Perplexity, AI Overviews), or asks why AI cites a competitor, which content gets cited,
+- [`ai-threat-testing`](skills/ai-threat-testing/) — Offensive AI security testing and exploitation framework. Systematically tests LLM applications for OWASP Top 10 vulnerabilities including prompt injection, mod
+- [`algorithmic-art`](skills/algorithmic-art/) — Creating algorithmic art using p5.js with seeded randomness and interactive parameter exploration. Use this when users request creating art using code, generati
+- [`anatomy`](skills/anatomy/) — Build crafted, highly detailed, interactive isometric SVG figures that explain a technical idea as a real physical object (a test rig, a dial gauge, a cabinet o
+- [`anatomy-reveal`](skills/anatomy-reveal/) — Build any physical object (a product, a tool, furniture, an instrument, a shoe, a vehicle, a piece of jewellery, kitchenware, a toy, even a fruit or a flower) a
+- [`animation-repos-ethan`](skills/animation-repos-ethan/) — Animation Repos — Ethanm876 (aturan lokal Zulfan 17 Des 2026)
+- [`animation-studio`](skills/animation-studio/) — Animation Studio — Toolbox
+- [`api-security`](skills/api-security/) — API security testing - GraphQL, REST API, WebSocket, and Web-LLM attack techniques.
+- [`apk-redteam-pipeline`](skills/apk-redteam-pipeline/) — End-to-end Android APK red-team pipeline — automated APK acquisition (Play Store + apkpure + apkmirror fallback), jadx decompilation, secret/URL/JWT/Firebase gr
+- [`app-store-optimization`](skills/app-store-optimization/) — When the user wants to audit or optimize an App Store or Google Play listing, or asks which title, keywords, or screenshots to pick or why downloads are low: su
+- [`attack-path-stitcher`](skills/attack-path-stitcher/) — Stitches confirmed single-asset findings into multi-hop attack paths across the organization. Builds a graph where nodes are assets and edges are confirmed expl
+- [`audio-mastering-nivela`](skills/audio-mastering-nivela/) — Pós-produção, diagnóstico, restauração, mixagem, masterização e controle de qualidade de áudio para vídeo, broadcast e streaming. Use para analisar mídia, fala,
+- [`authenticated-session-acquisition`](skills/authenticated-session-acquisition/) — Acquire an authenticated session THROUGH MFA/OTP on an in-scope target and emit a reusable session artifact (Playwright storageState + Bearer) so executors can 
+- [`authentication`](skills/authentication/) — Authentication security testing - auth bypass, JWT attacks, OAuth flaws, password attacks, 2FA bypass, CAPTCHA bypass, and bot detection evasion.
+- [`awesome-muse-skills`](skills/awesome-muse-skills/) — Katalog awesome-muse-skills (3.461 skill) untuk mencari skill baru. Katalog saja — jangan pasang semuanya, saring teks manual satu-satu sebelum pasang skill apa
+- [`bb-ai`](skills/bb-ai/) — bb-ai — AI/LLM Security Testing Reference
+- [`bb-api`](skills/bb-api/) — bb-api — API & GraphQL Testing Reference
+- [`bb-authz`](skills/bb-authz/) — bb-authz — AuthN/AuthZ Testing Reference
+- [`bb-cloud`](skills/bb-cloud/) — bb-cloud — Web-Reachable Cloud/Container Testing Reference
+- [`bb-handoff`](skills/bb-handoff/) — bb-handoff — Manual-Test Task Crafting
+- [`bb-injection`](skills/bb-injection/) — bb-injection — Injection Testing Reference
+- [`bb-local-toolkit`](skills/bb-local-toolkit/) — Local-tooling companion to the bug-bounty orchestrator — carries the SAME complete bug-bounty workflow, but reach for THIS variant when you also need to resolve
+- [`bb-logic`](skills/bb-logic/) — bb-logic — Business-Logic & Race Testing Reference
+- [`bb-methodology`](skills/bb-methodology/) — Use at the START of any bug bounty hunting session, when switching targets, or when feeling lost about what to do next. Master orchestrator that combines the 5-
+- [`bb-recon`](skills/bb-recon/) — bb-recon — Discovery Methodology & Tool Commands
+- [`bb-report`](skills/bb-report/) — bb-report — Reporting Discipline
+- [`bb-verify`](skills/bb-verify/) — bb-verify — Candidate Triage & Evidence Discipline
+- [`bb-web`](skills/bb-web/) — bb-web — Client-Side & HTTP-Hygiene Testing Reference
+- [`bikin-game-aman`](skills/bikin-game-aman/) — WAJIB dipakai tiap bikin/revisi/QC game Zulfan (Hollow Crown, EMBERLINE, game baru, make.fun game, RUN/jam). Router aman 16 repo thread AKhomssi 17 Des 2026: pi
+- [`binance-agentic-wallet`](skills/binance-agentic-wallet/) — /
+- [`blender-core`](skills/blender-core/) — Foundation for any Blender 5.2+ task an agent drives - running bpy via MCP (live) or headless CLI, context overrides, locale-safe node lookup, enum discovery, 5
+- [`blockchain-security`](skills/blockchain-security/) — Smart contract security testing and blockchain CTF exploitation. Covers Solidity vulnerability analysis, EVM storage manipulation, delegatecall attacks, CREATE/
+- [`brainstorming`](skills/brainstorming/) — You MUST use this before any creative work - creating features, building components, adding functionality, modifying behavior, or planning anything new, in soft
+- [`broll-library`](skills/broll-library/) — The creator's own B-roll (their clips, screen recordings, photos) turned into a library any agent can search in one grep - scanned once with ffprobe and ffmpeg 
+- [`bsc-contract-audit`](skills/bsc-contract-audit/) — Evidence-based due-diligence audit for BNB Smart Chain (chain 56) token contracts, NFT mints, and deposit-refund "lock-to-allocate" escrows — verification statu
+- [`bug-bounty`](skills/bug-bounty/) — Complete bug bounty workflow — recon (subdomain enumeration, asset discovery, fingerprinting, HackerOne scope, source code audit), pre-hunt learning (disclosed 
+- [`bug-slop`](skills/bug-slop/) — Adversarial false-positive and AI-slop filter for bug bounty findings and vulnerability reports. Use whenever verifying, challenging, triaging, or reviewing a c
+- [`bug_bounty_barrier_triage`](skills/bug_bounty_barrier_triage/) — Bug bounty barrier triage
+- [`bugcrowd-reporting`](skills/bugcrowd-reporting/) — Bugcrowd-specific reporting tactics complementing report-writing: VRT category search-and-fallback strategy when no exact match exists, manual severity override
+- [`canvas-design`](skills/canvas-design/) — Create beautiful visual art in .png and .pdf documents using design philosophy. You should use this skill when the user asks to create a poster, piece of art, d
+- [`chatterbox-tts`](skills/chatterbox-tts/) — Generate local speech and clone voices with Resemble AI's Chatterbox. Use for English character voices, cloning from a recording, laughter or cough tags, multil
+- [`cinematic-shot-prompting`](skills/cinematic-shot-prompting/) — Use when creating camera movement, cinematic angles, or motion prompts for AI video generators like Runway Gen-3, Kling, and Luma. Compiles narrative prose into
+- [`claude-animation-base`](skills/claude-animation-base/) — Animasi Kartun Lukis Tangan dengan Claude Animation Base
+- [`claude-bughunter`](skills/claude-bughunter/) — Claude-BugHunter (pointer skill)
+- [`claude-youtube`](skills/claude-youtube/) — >
+- [`client-side`](skills/client-side/) — Client-side vulnerability testing - XSS (reflected/stored/DOM), CSRF, CORS misconfiguration, Clickjacking, DOM-based attacks, and Prototype Pollution.
+- [`clip-audio`](skills/clip-audio/) — Bersihkan Audio dan Pisahkan Vokal untuk Klip Video
+- [`clip-edit-export`](skills/clip-edit-export/) — Clip Edit Export
+- [`clip-subtitles`](skills/clip-subtitles/) — Subtitle Klip Video
+- [`clip-tools-desktop`](skills/clip-tools-desktop/) — Editor Desktop untuk Klip Video
+- [`clip-tracking`](skills/clip-tracking/) — Pelacakan Wajah dan Objek untuk Klip Video
+- [`clip-transcript`](skills/clip-transcript/) — Transkripsi dan Diarization Klip Video
+- [`clipping_campaign_gate_and_submit`](skills/clipping_campaign_gate_and_submit/) — Clipping Campaign Gate and Submit
+- [`cloud-containers`](skills/cloud-containers/) — Cloud and container security testing - AWS, Azure, GCP, Docker, and Kubernetes misconfigurations and exploitation.
+- [`cloud-defense`](skills/cloud-defense/) — Detect and break the cloud post-compromise attack chain (AWS / Azure / GCP) — per-stage CloudTrail / Activity-Log / Audit-Log detection signals and the preventi
+- [`cloud-iam-deep`](skills/cloud-iam-deep/) — Cloud IAM red-team attack chain across AWS, Azure, GCP — focused on EXTERNAL exploitation paths and post-credential-discovery privilege analysis. Covers IAM enu
+- [`competitive-ads-extractor`](skills/competitive-ads-extractor/) — Extracts and analyzes competitors' ads from ad libraries (Facebook, LinkedIn, etc.) to understand what messaging, problems, and creative approaches are working.
+- [`content-research-writer`](skills/content-research-writer/) — Assists in writing high-quality content by conducting research, adding citations, improving hooks, iterating on outlines, and providing real-time feedback on ea
+- [`content-strategy`](skills/content-strategy/) — When the user wants to plan content, or asks which topic or piece to prioritize, what to write about, or why posts bring no customers: topic clusters, editorial
+- [`coordination`](skills/coordination/) — Pentest coordination — orchestrates executor and validator agents with context-controlled spawning. Entry point for all engagements.
+- [`copy-editing`](skills/copy-editing/) — When the user wants to edit, tighten, proofread, or refresh existing copy, or asks whether to keep, cut, or change a line in it, without rewriting from scratch.
+- [`copywriting`](skills/copywriting/) — When the user wants to write or rewrite page copy (homepage, landing, pricing, feature), or asks which headline, promise, or message to lead with. Diagnoses the
+- [`cryptography`](skills/cryptography/) — Cryptanalysis techniques — lattice attacks, padding oracles, weak-RNG exploitation, signature forgery, secret-sharing recovery.
+- [`cv-pentester`](skills/cv-pentester/) — Tailor CVs for penetration testing / cybersecurity roles — JD analysis, gap mapping, ATS optimization, and bug bounty / CTF section formatting
+- [`cve-poc-generator`](skills/cve-poc-generator/) — CVE research, standalone PoC script and report generation. Given a CVE ID, researches NVD and advisories, generates a safe Python PoC, and writes a detailed vul
+- [`cve-risk-score`](skills/cve-risk-score/) — Retrieve CVE risk scores from NVD. Auto-invoked whenever a CVE ID is mentioned to display CVSS score, severity, CWE, and description.
+- [`dashboard_sync_verification`](skills/dashboard_sync_verification/) — Dashboard sync verification
+- [`design-system`](skills/design-system/) — Token architecture, component specifications, and slide generation. Three-layer tokens (primitive→semantic→component), CSS variables, spacing/typography scales,
+- [`dfir`](skills/dfir/) — Digital forensics and incident response - Windows event log analysis, PCAP forensics, filesystem artifact analysis, AD attack detection, and timeline correlatio
+- [`doc-coauthoring`](skills/doc-coauthoring/) — Guide users through a structured workflow for co-authoring documentation. Use when user wants to write documentation, proposals, technical specs, decision docs,
+- [`docx-word`](skills/docx-word/) — Use this skill whenever the user wants to create, read, edit, or manipulate Word documents (.docx files) or Word templates (.dotx files). Triggers include: any 
+- [`domain-name-brainstormer`](skills/domain-name-brainstormer/) — Generates creative domain name ideas for your project and checks availability across multiple TLDs (.com, .io, .dev, .ai, etc.). Saves hours of brainstorming an
+- [`enterprise-vpn-attack`](skills/enterprise-vpn-attack/) — External SSL VPN / remote-access appliance attack matrix — Cisco ASA/AnyConnect, Fortinet FortiGate/FortiOS, Citrix NetScaler/ADC, Palo Alto GlobalProtect, Puls
+- [`epic-seven-reference`](skills/epic-seven-reference/) — Epic Seven Reference — untuk Hollow Crown Zulfan
+- [`essential-tools`](skills/essential-tools/) — Core pentesting tools and methodology - Burp Suite usage, Playwright automation, binary analysis, testing methodology, and professional reporting standards.
+- [`evidence-hygiene`](skills/evidence-hygiene/) — Evidence-capture and PoC-redaction discipline for bug-bounty submissions: cookie redaction protocol (which fields to mask, Preview annotation / Burp panel hidin
+- [`evm-audit-access-control`](skills/evm-audit-access-control/) — EVM smart contract audit checklist for non-obvious access control issues. Covers centralization risks, privilege escalation, two-step ownership, role management
+- [`evm-audit-erc20`](skills/evm-audit-erc20/) — Weird ERC20 token edge cases that break protocols. Covers fee-on-transfer, rebasing, missing return values, blocklists, multiple addresses, flash minting, ERC77
+- [`evm-audit-erc721`](skills/evm-audit-erc721/) — EVM smart contract audit checklist for ERC721/ERC1155 tokens. Covers weird NFT behaviors, dual-standard tokens, wrapped/legacy collections, permit issues, fract
+- [`evm-audit-general`](skills/evm-audit-general/) — General Solidity/EVM security checklist — non-obvious footguns that apply to every smart contract. Covers external calls, force-feeding, pause mechanisms, read-
+- [`faceless-youtube-video-creator`](skills/faceless-youtube-video-creator/) — >-
+- [`fastmint`](skills/fastmint/) — Use when the user says "mint free jam HH:MM", "fcfs", "gas", "gausah riset", "mint cepat", or wants a free/paid FCFS mint, claim, or share sale fired the moment
+- [`fastmint.bak-20261111`](skills/fastmint.bak-20261111/) — Use when the user says "mint free jam HH:MM", "fcfs", "gausah riset", or wants a free/paid FCFS mint, claim, or share sale fired the moment it opens from the Bi
+- [`ffmpeg-export`](skills/ffmpeg-export/) — FFmpeg Export
+- [`ffmpeg-skill`](skills/ffmpeg-skill/) — Edit video and audio with local FFmpeg: cut, join, reframe, speed, captions, overlays, silence removal, sync, loudness, HDR to SDR, platform exports and checks.
+- [`firewall-review`](skills/firewall-review/) — Evidence-safe firewall ruleset audit reference specification — 22 documented detector patterns (17 vendor-agnostic plus 5 FortiGate-specific), a 15-check semant
+- [`free-gateway-half-of-snow`](skills/free-gateway-half-of-snow/) — Free Gateway — half_of_snow (screening 19 Des 2026, update 19 Des 08:30 WIB)
+- [`free-model-routing-lonely`](skills/free-model-routing-lonely/) — Free Model Routing — Lonely pi agent/OpenRouter (aturan lokal Zulfan 17 Des 2026)
+- [`free_mint_eligibility_gate`](skills/free_mint_eligibility_gate/) — Free mint gate and Agentic confirmation
+- [`frontend-design`](skills/frontend-design/) — Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making ch
+- [`game-build-order-logo-loading-cutscene-lobby`](skills/game-build-order-logo-loading-cutscene-lobby/) — WAJIB dipakai tiap bikin/revisi/QC/audit/deploy game Zulfan (Hollow Crown, Rimba Strike, Last Lantern, EMBERLINE, game baru, make.fun game, jam/hackathon). Skil
+- [`game-universe-studio`](skills/game-universe-studio/) — Use when building a browser game prototype (Canvas, WebGL, Three.js, PixiJS, Babylon) and its character turnaround sheet, sprite set, procedural Web Audio sound
+- [`gemini-api-cli`](skills/gemini-api-cli/) — Gemini API CLI — saringan Zulfan (20 Des 2026)
+- [`gif-creator`](skills/gif-creator/) — Knowledge and utilities for creating animated GIFs optimized for Slack. Provides constraints, validation tools, and animation concepts. Use when users request a
+- [`github-workflow`](skills/github-workflow/) — GitHub workflow automation — branching, committing, pushing, pull requests, issues, and code review. Use when asked to commit, push, create PRs/branches/issues,
+- [`graphic-design-vocab`](skills/graphic-design-vocab/) — Real graphic-design vocabulary for AI image prompts so posters and memes don't look generic. Use whenever generating or art-directing a poster, meme, flyer, cov
+- [`gsap-core`](skills/gsap-core/) — Official GSAP skill for the core API — gsap.to(), from(), fromTo(), easing, duration, stagger, defaults, gsap.matchMedia() (responsive, prefers-reduced-motion).
+- [`gsap-frameworks`](skills/gsap-frameworks/) — Official GSAP skill for Vue, Svelte, and other non-React frameworks — lifecycle, scoping selectors, cleanup on unmount. Use when the user wants animation in Vue
+- [`gsap-performance`](skills/gsap-performance/) — Official GSAP skill for performance — prefer transforms, avoid layout thrashing, will-change, batching. Use when optimizing GSAP animations, reducing jank, or w
+- [`gsap-plugins`](skills/gsap-plugins/) — Official GSAP skill for GSAP plugins — registration, ScrollToPlugin, ScrollSmoother, Flip, Draggable, Inertia, Observer, SplitText, ScrambleText, SVG and physic
+- [`gsap-react`](skills/gsap-react/) — Official GSAP skill for React — useGSAP hook, refs, gsap.context(), cleanup. Use when the user wants animation in React or Next.js, or asks about GSAP with Reac
+- [`gsap-scrolltrigger`](skills/gsap-scrolltrigger/) — Official GSAP skill for ScrollTrigger — scroll-linked animations, pinning, scrub, triggers. Use when building or recommending scroll-based animation, parallax, 
+- [`gsap-timeline`](skills/gsap-timeline/) — Official GSAP skill for timelines — gsap.timeline(), position parameter, nesting, playback. Use when sequencing animations, choreographing keyframes, or when th
+- [`gsap-utils`](skills/gsap-utils/) — Official GSAP skill for gsap.utils — clamp, mapRange, normalize, interpolate, random, snap, toArray, wrap, pipe. Use when the user asks about gsap.utils, clamp,
+- [`gta6-clip-studio`](skills/gta6-clip-studio/) — GTA VI Clip Studio
+- [`guanmo-studio`](skills/guanmo-studio/) — Guanmo Studio
+- [`hackerone`](skills/hackerone/) — HackerOne bug bounty automation - parses scope CSVs, deploys parallel pentesting agents per asset, validates PoCs, and generates platform-ready submission repor
+- [`hackthebox`](skills/hackthebox/) — HackTheBox platform operations and automations to solve challenges, machines and capture the flags hacking competitions
+- [`hairline-adopt`](skills/hairline-adopt/) — Use when someone has an SVG (an icon, a logo, an illustration) and wants it as a Hairline figure, or runs /hairline-adopt with a file. Reads the drawing, rebuil
+- [`hairline-create`](skills/hairline-create/) — Use when someone asks for a new Hairline figure, or runs /hairline-create with an idea. Draws one isometric line figure that answers the pointer, in the style a
+- [`hollow-crown-visual-qc`](skills/hollow-crown-visual-qc/) — Gerbang QC visual Hollow Crown. Satu syarat gagal = GAGAL, perbaiki dan gate ulang, jangan preview/deploy. Screenshot asli dilihat sendiri berdampingan referens
+- [`hunt-api-misconfig`](skills/hunt-api-misconfig/) — Hunt API security misconfiguration — mass assignment, prototype pollution, HTTP verb tampering. Mass assignment: send {is_admin:true, role:admin, verified:true}
+- [`hunt-aspnet`](skills/hunt-aspnet/) — Hunt ASP.NET-specific surface — ViewState deserialization (signed-only vs encrypted), machineKey recovery, dual-parser MAC-bypass anti-pattern, request-validato
+- [`hunt-ato`](skills/hunt-ato/) — Hunt account takeover taxonomy — 9 distinct paths to ATO, plus chains. Paths: (1) password reset flaws (host-header injection redirects token, predictable/numer
+- [`hunt-auth-bypass`](skills/hunt-auth-bypass/) — Hunting skill for auth bypass vulnerabilities. Built from 12 public bug bounty reports across SAML XSW / parser-differential (GitHub Enterprise CVE-2025-25291/2
+- [`hunt-brute-force`](skills/hunt-brute-force/) — Hunt Missing/Weak Rate Limiting — login brute force, OTP/2FA brute force (10^6 keyspace), password-reset-token brute, credential stuffing, username/email enumer
+- [`hunt-business-logic`](skills/hunt-business-logic/) — Hunting skill for business logic vulnerabilities. Built from 12 public bug bounty reports. Covers coupon-race-stacking (Instacart, Stripe, Reverb), negative-qua
+- [`hunt-cache-poison`](skills/hunt-cache-poison/) — Hunting skill for cache poison vulnerabilities. Built from 10 public bug bounty reports including X-Forwarded-Host poisoning, X-HTTP-Method-Override / GCS cache
+- [`hunt-captcha-bypass`](skills/hunt-captcha-bypass/) — Hunt CAPTCHA Bypass — 6 distinct patterns: (1) CAPTCHA field simply omitted from the request (server-side validation absent), (2) CAPTCHA token replayed from a 
+- [`hunt-cicd`](skills/hunt-cicd/) — Hunt CI/CD pipeline vulnerabilities — GitHub Actions workflow injection (pull_request_target Pwnrequest + ${{ }}-into-shell), self-hosted runner poisoning, OIDC
+- [`hunt-clickjacking`](skills/hunt-clickjacking/) — Hunt Clickjacking — missing X-Frame-Options / CSP frame-ancestors lets an attacker embed the target page in an invisible iframe and trick victims into clicking 
+- [`hunt-cloud-misconfig`](skills/hunt-cloud-misconfig/) — Hunt cloud / infrastructure misconfigurations. AWS: public S3 buckets (s3:GetObject anonymous), permissive bucket policies (PutObjectAcl public-write), exposed 
+- [`hunt-cors`](skills/hunt-cors/) — Hunt CORS Misconfiguration — origin-reflection with credentials, null-origin trust, subdomain-regex bypass (unanchored vs unescaped-dot vs prefix-only), pre-fli
+- [`hunt-csrf`](skills/hunt-csrf/) — Hunting skill for csrf vulnerabilities. Built from 15 public bug bounty reports including modern variants — SameSite=Lax sibling-subdomain bypass (Argo CD CVE-2
+- [`hunt-deserialization`](skills/hunt-deserialization/) — Hunt Insecure Deserialization — Java gadget chains (ysoserial), PHP object injection (phpggc), Python pickle RCE, .NET BinaryFormatter, Ruby Marshal.load, JNDI/
+- [`hunt-dispatch`](skills/hunt-dispatch/) — Skill-set loader for /hunt orchestrator. Fingerprints the target, picks the right platform attack skills, and loads the Red Team or WAPT skill set. Use when /hu
+- [`hunt-dom`](skills/hunt-dom/) — Hunt client-side DOM vulnerabilities — DOM Clobbering (overwrite JS globals via HTML injection), PostMessage hijacking (missing origin check), Service Worker ab
+- [`hunt-exceptional-conditions`](skills/hunt-exceptional-conditions/) — Hunt mishandling of exceptional conditions — feed an endpoint malformed/unexpected input (wrong type, broken JSON, oversized field, null byte) and make it fail 
+- [`hunt-file-upload`](skills/hunt-file-upload/) — Hunt file upload bugs — RCE via webshell, XSS via SVG/HTML, SSRF via XXE in DOCX, path traversal via filename. Bypass tables (10 techniques): double extension (
+- [`hunt-forgot-password`](skills/hunt-forgot-password/) — Hunt Forgot Password / Account Recovery Authentication Flaws — 5 distinct patterns: (1) username enumeration via different responses for valid vs invalid email,
+- [`hunt-graphql`](skills/hunt-graphql/) — Hunting skill for graphql vulnerabilities. Built from 12 public bug bounty reports across IDOR via node() / GID, mutation IDOR including AI/LLM features, cross-
+- [`hunt-grpc`](skills/hunt-grpc/) — Hunt gRPC vulnerabilities — server reflection enabled (enumerate all services/methods), missing authentication / metadata-stripping on internal endpoints, plain
+- [`hunt-host-header`](skills/hunt-host-header/) — Hunt Host Header Injection — password reset poisoning → ATO, web cache poisoning via unkeyed Host/X-Forwarded-Host, routing-based SSRF (Host picks upstream → cl
+- [`hunt-html-injection`](skills/hunt-html-injection/) — Hunt HTML Injection — user-supplied input is rendered as raw HTML in the response without sanitisation, allowing an attacker to inject arbitrary HTML tags (but 
+- [`hunt-http-smuggling`](skills/hunt-http-smuggling/) — Hunt HTTP request smuggling (CL.TE, TE.CL, H2.CL, H2.TE). Cause: front-end proxy and back-end server disagree on where one request ends and the next begins (Con
+- [`hunt-idor`](skills/hunt-idor/) — Hunting skill for idor vulnerabilities. Built from 26 public bug bounty reports. Use when hunting idor on any target.
+- [`hunt-jwt-crypto`](skills/hunt-jwt-crypto/) — Hunt JWT cryptographic failures — alg:none signature-stripping and RS256→HS256 key-confusion that let an attacker forge a token for any identity (e.g. an admin)
+- [`hunt-k8s`](skills/hunt-k8s/) — Hunt Kubernetes & Docker — API anonymous access, kubelet 10250 exec (SPDY/WebSocket, NOT plain POST) and the simpler /run primitive, etcd 2379 unauth, dashboard
+- [`hunt-laravel`](skills/hunt-laravel/) — Hunt Laravel specific vulnerabilities — Debug mode leakage (APP_DEBUG=true exposes full stack trace + env vars), Laravel Telescope/Horizon dashboard unauthorize
+- [`hunt-ldap`](skills/hunt-ldap/) — Hunt LDAP Injection and XPath Injection — authentication bypass, blind char-by-char attribute exfiltration, AD user/group enumeration, XML-store XPath bypass. C
+- [`hunt-lfi`](skills/hunt-lfi/) — Hunt Local File Inclusion (LFI), Remote File Inclusion (RFI), and Path Traversal — /etc/passwd read, log poisoning → RCE, PHP filter-chain RCE (no upload needed
+- [`hunt-llm-ai`](skills/hunt-llm-ai/) — Hunt LLM/AI feature bugs — prompt injection, indirect injection, exfiltration via tool-use/markdown, ASCII smuggling, agentic AI security (OWASP Agentic Apps 20
+- [`hunt-mfa-bypass`](skills/hunt-mfa-bypass/) — Hunt MFA / 2FA bypass — 7 distinct patterns. (1) MFA not enforced on sensitive endpoints (password change, email change accept without MFA challenge), (2) MFA-s
+- [`hunt-misc`](skills/hunt-misc/) — Hunting skill for misc vulnerabilities. Built from 225 public bug bounty reports. Use when hunting misc on any target.
+- [`hunt-nextjs`](skills/hunt-nextjs/) — Hunt Next.js specific vulnerabilities — Server Actions arbitrary function execution, Middleware auth bypass via static asset paths, ISR cache poisoning, Image O
+- [`hunt-nodejs`](skills/hunt-nodejs/) — Hunt Node.js specific vulnerabilities — Prototype Pollution → RCE chains (lodash/merge/assign), Express trust proxy misconfiguration, child_process/eval injecti
+- [`hunt-nosqli`](skills/hunt-nosqli/) — Hunt NoSQL Injection — MongoDB operator injection ($where, $regex, $gt, $ne), CouchDB, Redis command injection, auth bypass via NoSQLi, data dump. Use when targ
+- [`hunt-ntlm-info`](skills/hunt-ntlm-info/) — Hunt NTLM/Negotiate information disclosure on internet-reachable IIS/SharePoint/Exchange. Anonymous NTLM Type-2 challenge capture leaks NetBIOS domain, internal
+- [`hunt-oauth`](skills/hunt-oauth/) — Hunting skill for oauth vulnerabilities. Built from 19 public bug bounty reports. Use when hunting oauth on any target.
+- [`hunt-open-redirect`](skills/hunt-open-redirect/) — Hunt Open Redirect — all types including low-impact, chained to OAuth token theft → ATO, phishing chains. URL parameter manipulation, JavaScript redirect, meta 
+- [`hunt-race-condition`](skills/hunt-race-condition/) — Hunting skill for race condition vulnerabilities. Built from 12 public bug bounty reports including modern HTTP/2 single-packet attack cases (James Kettle DEF C
+- [`hunt-rag-vector`](skills/hunt-rag-vector/) — Hunt vector-store / embedding-layer weaknesses in RAG pipelines (OWASP LLM08 Vector and Embedding Weaknesses) — persistent corpus poisoning that survives across
+- [`hunt-rce`](skills/hunt-rce/) — Hunting skill for rce vulnerabilities. Built from 67 public bug bounty reports. Use when hunting rce on any target.
+- [`hunt-saml`](skills/hunt-saml/) — Hunt SAML / SSO attacks. Patterns: XML Signature Wrapping (XSW) — modify Assertion while keeping Signature valid by relocating signed element, comment injection
+- [`hunt-session`](skills/hunt-session/) — Hunt Session Management vulnerabilities — session fixation (no regeneration on login), insufficient invalidation on logout / password-change / email-change, pre
+- [`hunt-shadow-api`](skills/hunt-shadow-api/) — Hunt shadow / zombie / undocumented API surface (OWASP API9 Improper Inventory Management) — enumerate the full API version history (v1/v2/beta/legacy paths, he
+- [`hunt-sharepoint`](skills/hunt-sharepoint/) — Hunt Microsoft SharePoint Server (2013/2016/2019/Subscription Edition) on-prem farms — anonymous endpoint enumeration, version disclosure, legacy SOAP login byp
+- [`hunt-source-leak`](skills/hunt-source-leak/) — Hunt source code and build artifact leakage — JavaScript source maps (.js.map) reconstructing TypeScript/ES6 source, Swagger/OpenAPI JSON endpoint discovery, .e
+- [`hunt-spa-api`](skills/hunt-spa-api/) — Discover a single-page-app's hidden backend API from its public JS bundle, then test that API for broken access control / missing authentication. One of the hig
+- [`hunt-springboot`](skills/hunt-springboot/) — Hunt Spring Boot specific vulnerabilities — Actuator endpoints (heapdump, env, loggers, mappings, shutdown), Spring Expression Language (SpEL) injection → RCE, 
+- [`hunt-sqli`](skills/hunt-sqli/) — Hunting skill for sqli vulnerabilities. Built from 12 public bug bounty reports including modern NoSQL injection (Rocket.Chat CVE-2021-22911 MongoDB $regex, Mon
+- [`hunt-ssrf`](skills/hunt-ssrf/) — Hunting skill for ssrf vulnerabilities. Built from 15 public bug bounty reports including AWS metadata SSRF (HackerOne $25k Analytics PDF, Shopify Exchange $25k
+- [`hunt-ssti`](skills/hunt-ssti/) — Hunt server-side template injection (SSTI) across Jinja2 (Flask/Django), Twig (Symfony), Freemarker (Java), ERB (Rails), Spring, Velocity, Mako, Thymeleaf, Smar
+- [`hunt-subdomain`](skills/hunt-subdomain/) — Hunting skill for subdomain takeover vulnerabilities. Includes modern provider fingerprints — Microsoft Azure DevOps `cloudapp.azure.com` regional-pool re-issue
+- [`hunt-tls-network`](skills/hunt-tls-network/) — Hunt TLS/SSL and DNS misconfigurations — missing HSTS (downgrade attack), weak cipher suites, expired/invalid certificates, mTLS bypass, missing SPF/DKIM/DMARC 
+- [`hunt-websocket`](skills/hunt-websocket/) — Hunt WebSocket vulnerabilities — Cross-Site WebSocket Hijacking (CSWSH), missing/weak Origin validation on the WS handshake, no per-message authentication, mess
+- [`hunt-xss`](skills/hunt-xss/) — Hunting skill for xss vulnerabilities. Built from 174 public bug bounty reports. Use when hunting xss on any target. For markup injection that reflects raw HTML
+- [`hunt-xxe`](skills/hunt-xxe/) — Hunting skill for xxe vulnerabilities. Built from 10 public bug bounty reports including SVG-upload XXE, Office-doc (PPTX/DOCX) XXE, SOAP XXE, SAML AssertionCon
+- [`hyperframes`](skills/hyperframes/) — Render video from HTML with HyperFrames (HeyGen, open-source, Remotion-like) and composite gta-components GTA overlays onto vertical 1080x1920 clips. Read first
+- [`ignite-web-pentest`](skills/ignite-web-pentest/) — Ignite Web Pentest (Hacking Articles) — Bug Bounty Skill
+- [`image-enhancer`](skills/image-enhancer/) — Improves the quality of images, especially screenshots, by enhancing resolution, sharpness, and clarity. Perfect for preparing images for presentations, documen
+- [`image-generation-marketing`](skills/image-generation-marketing/) — When the user wants to create, generate, edit, or optimize marketing images, or asks which approach to take (generate, design, or photograph): blog heroes, soci
+- [`infrastructure`](skills/infrastructure/) — Network infrastructure testing - port scanning, DNS attacks, MITM, VLAN hopping, IPv6, SMB/NetBIOS, sniffing, and DoS assessment.
+- [`injection`](skills/injection/) — Injection vulnerability testing - SQL, NoSQL, OS Command, SSTI, XXE, and LDAP/XPath injection techniques.
+- [`ios-redteam-pipeline`](skills/ios-redteam-pipeline/) — End-to-end iOS red-team pipeline — IPA acquisition (App Store extraction, TestFlight, enterprise/ad-hoc sideload), class-dump/Hopper/Ghidra static analysis, Inf
+- [`kofi_drive_delivery`](skills/kofi_drive_delivery/) — Ko-fi Drive delivery for digital packs
+- [`last30days`](skills/last30days/) — Research the last 30 days; doctor diagnoses broken sources.
+- [`launch-curve-audit`](skills/launch-curve-audit/) — Method and tooling to audit a token launch curve on BSC — bonding-curve or tranche IEO, Agent-ID or allowlist gating, escrowed bids, graduation into a pool, cou
+- [`long-to-shorts-clips`](skills/long-to-shorts-clips/) — Turns one long video (YouTube link, podcast, webinar, livestream, or a local file) into finished vertical shorts. Use when the user says long to short, repurpos
+- [`m365-entra-attack`](skills/m365-entra-attack/) — Microsoft 365 / Entra ID red-team attack chain — current 2026 reality. AADSTS code reference, user enumeration vectors (with hardening status), Smart Lockout ma
+- [`makefun_bounty_submission`](skills/makefun_bounty_submission/) — Make.fun bounty submission
+- [`marketing-analytics`](skills/marketing-analytics/) — When the user wants to set up or audit analytics, or asks whether a metric or number is calculated right, what to track, or how to name events: tracking plans, 
+- [`marketing-psychology`](skills/marketing-psychology/) — When the user wants to apply psychology to marketing, or asks why buyers behave or value things as they do, or whether a persuasion tactic is honest: biases, me
+- [`mcp-builder`](skills/mcp-builder/) — Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when b
+- [`meme-coin-audit`](skills/meme-coin-audit/) — Meme coin and token security audit — rug pull detection (honeypot, hidden mint, fee manipulation, LP lock bypass), Solana SPL token analysis (freeze authority, 
+- [`meta-ads-algorithm`](skills/meta-ads-algorithm/) — Meta Ads algorithm playbook (Andromeda, GEM, Advantage+, Conversions API) from the Ryze AI briefing "How to trick the Meta Ads algorithm". Use when planning, wr
+- [`mid-engagement-ir-detection`](skills/mid-engagement-ir-detection/) — Methodology for detecting client SOC patches, attacker activity, and security-state changes that occur DURING a red-team engagement — and converting those obser
+- [`mobile-security`](skills/mobile-security/) — Mobile application security testing (Android + iOS) mapped to OWASP MASVS/MASTG — static reversing (Flutter AOT, Unity IL2CPP, React Native/Hermes, native ARM64
+- [`motion`](skills/motion/) — >
+- [`motion-design`](skills/motion-design/) — >
+- [`motion-design-skill`](skills/motion-design-skill/) — Desain Gerak
+- [`muse-active-learning`](skills/muse-active-learning/) — Muse 在任务卡住、结果不符，或准备降低标准、说做不到、请用户付费或补充信息时使用。先判断问题，技术问题先查记忆，缺少适用方法时按需搜索。新方案经用户确认后使用，验收满意后记录。
+- [`muse-skill-manager`](skills/muse-skill-manager/) — Muse 技能管理中心。用户说装了太多 Skill 记不清、想盘点已安装技能、做技能管理面板、查哪些技能吃灰/重复/冲突、清理闲置技能时使用。只读扫描系统与自定义技能目录，分类盘点、健康体检（绿黄橙红四色）、生成可视化管理空间；使用数据查不到就标未知绝不编造，清理必须经用户确认、先归档可恢复、绝不擅自删除。
+- [`muse-video-prompt-skill`](skills/muse-video-prompt-skill/) — Prompt engineering workflow skill for Muse built-in video generation (Muse Video): six-part prompt templates → generation → multi-segment stitching → frame veri
+- [`muse-xkit`](skills/muse-xkit/) — Read X (Twitter) without an API key or account cookies — read posts, read comments, scrape account timelines, search X in five languages, track X trends and key
+- [`network-appliance-offensive`](skills/network-appliance-offensive/) — Offensive testing of perimeter network appliances and VPN crypto — IKE/IPsec (aggressive-mode, transform/DH enum, NAT-T), Check Point SIC/OPSEC, safe firmware/p
+- [`offensive-osint`](skills/offensive-osint/) — Operational arsenal for authorized external red-team and bug-bounty recon. Concrete probes, wordlists, regexes, dorks, curl one-liners for: subdomain enum, Grap
+- [`okta-attack`](skills/okta-attack/) — Okta-as-IdP red-team attack chain — tenant discovery, user enumeration (multiple vectors), authentication flow analysis (factors enumeration, push-notification 
+- [`osint`](skills/osint/) — Open-source intelligence gathering - company repository enumeration, secret scanning, git history analysis, employee footprint, and code exposure discovery.
+- [`osint-methodology`](skills/osint-methodology/) — Comprehensive OSINT methodology for external red-team operations and authorized attack-surface assessments. Covers the 5-stage recon pipeline (seed discovery, a
+- [`patt-fetcher`](skills/patt-fetcher/) — Fetches and extracts payloads from PayloadsAllTheThings on demand. Bake into executor prompts for live payload enrichment.
+- [`pci-secure-software`](skills/pci-secure-software/) — Automated PCI Secure Software Standard (SSS) v2.0 readiness gap-assessment of an application from its source code and documentation. Deterministically enumerate
+- [`pdf-tools`](skills/pdf-tools/) — Use this skill whenever the user wants to do anything with PDF files. This includes reading or extracting text/tables from PDFs, combining or merging multiple P
+- [`pentest-engagement`](skills/pentest-engagement/) — Run a professional penetration engagement OR a network vulnerability scan from a scope. WEB mode (apex domains / app URLs) — mandatory surface expansion, system
+- [`pentesting-everything`](skills/pentesting-everything/) — >-
+- [`pptx`](skills/pptx/) — Use this skill any time a .pptx or .potx file is involved in any way — as input, output, or both. This includes: creating slide decks, pitch decks, or presentat
+- [`pricing-strategy`](skills/pricing-strategy/) — When the user wants to set pricing and packaging, or asks what to charge, whether to raise prices, or how to move existing customers: tiers, value metrics, per-
+- [`product-launch`](skills/product-launch/) — When the user wants to plan a product or feature launch, or asks whether it's ready, when to announce, or how to get noticed: Product Hunt, beta and early acces
+- [`protect-with-password`](skills/protect-with-password/) — Generate ONE strong password and apply it to each referenced file (PDF, Word, Excel, PowerPoint, or any type). Use when asked to password-protect / encrypt / lo
+- [`prototype-design-question`](skills/prototype-design-question/) — Build a throwaway prototype to answer a design question. Use when the user wants to sanity-check whether a state model or logic feels right, or explore what a U
+- [`r18_pack_qc_mosaic_handoff`](skills/r18_pack_qc_mosaic_handoff/) — R18 pack QC and mosaic handoff
+- [`recon-scope-triage`](skills/recon-scope-triage/) — Triage ASM/recon output for ownership before testing — separate the target's real assets from namespace-collision noise. Automated recon keyword-matches on the 
+- [`reconnaissance`](skills/reconnaissance/) — Domain assessment and web application mapping - subdomain discovery, port scanning, endpoint enumeration, API discovery, and attack surface analysis.
+- [`redamon-pentest`](skills/redamon-pentest/) — RedAmon (samugit83/redamon) — platform pentesting AI open-source self-hosted, HANYA untuk pentest berizin tertulis penuh, lab sendiri, atau target latihan/CTF y
+- [`redteam-mindset`](skills/redteam-mindset/) — Red-team operator discipline — the mindset corrections that separate offensive testing from defensive WAPT. Built from authorized red-team work where conservati
+- [`redteam-report-template`](skills/redteam-report-template/) — Client-facing red-team deliverable format — codifies the Subject / Observations / Description / Impact / Recommendation / PoC structure used for external red-te
+- [`reel-skills-ascii-art`](skills/reel-skills-ascii-art/) — ASCII art look for vertical (9:16) video. The frame converted to characters by brightness, one glyph per cell, light on black. Good for: Developer, hacker and r
+- [`reel-skills-audio-viz`](skills/reel-skills-audio-viz/) — Audio visualiser look for vertical (9:16) video. Radial spectrum bars around a centre disc, a mirrored waveform and a beat counter. Good for: Music, podcasts, v
+- [`reel-skills-aurora-glass`](skills/reel-skills-aurora-glass/) — Aurora & glass look for vertical (9:16) video. Huge blurred colour fields with frosted cards that blur what is behind them. Good for: Premium, calm tech and AI 
+- [`reel-skills-bar-race`](skills/reel-skills-bar-race/) — Bar chart race look for vertical (9:16) video. Bars overtake each other step by step while the year ticks as a huge ghost number. Good for: Rankings over time: 
+- [`reel-skills-bauhaus-beat`](skills/reel-skills-bauhaus-beat/) — Bauhaus beat look for vertical (9:16) video. Circle, triangle and square in primaries on a strict grid; the beat counter fills with the music. Good for: Music-l
+- [`reel-skills-billboard-2-5d`](skills/reel-skills-billboard-2-5d/) — 2.5D billboards look for vertical (9:16) video. Flat 2D sprites standing in a real 3D world; the camera moves and layers slide at different speeds. Good for: An
+- [`reel-skills-blueprint`](skills/reel-skills-blueprint/) — Blueprint look for vertical (9:16) video. Cyanotype blue, white drafting lines, dimension arrows, centre lines and a title block. Good for: Engineering, how-it-
+- [`reel-skills-boil-line`](skills/reel-skills-boil-line/) — Boiling line look for vertical (9:16) video. Hand-drawn outlines that wobble every frame over flat colour that sits slightly off the ink. Good for: Playful, han
+- [`reel-skills-cartoon-3d`](skills/reel-skills-cartoon-3d/) — Toon 3D look for vertical (9:16) video. Cel-shaded 3D with a hard terminator, ink outline, rim light and chibi proportions. Good for: Character stories, friendl
+- [`reel-skills-cartoon-explainer`](skills/reel-skills-cartoon-explainer/) — Cartoon explainer look for vertical (9:16) video. Thick black outlines, a face on the subject, bouncy sky, speech bubble. Good for: Kids, finance for beginners,
+- [`reel-skills-case-file-moody`](skills/reel-skills-case-file-moody/) — Moody case file look for vertical (9:16) video. Low-key light, one hard beam, fog, a desaturated grade and evidence-board red string. Good for: Mysteries, inves
+- [`reel-skills-chalkboard`](skills/reel-skills-chalkboard/) — Chalkboard look for vertical (9:16) video. White chalk with a dusty edge on a dark green board, smudges and handwriting. Good for: Teaching, formulas, "how it w
+- [`reel-skills-choose-style`](skills/reel-skills-choose-style/) — Pick a video look from the reel-skills catalogue. Use when the user wants a vertical video but has not chosen a style, asks "what style should this be", or give
+- [`reel-skills-city-night-glow`](skills/reel-skills-city-night-glow/) — City night glow look for vertical (9:16) video. Dark towers with lit windows, a halo bloom, one bright trail climbing into the sky. Good for: Cities, tech, nigh
+- [`reel-skills-claymation`](skills/reel-skills-claymation/) — Claymation look for vertical (9:16) video. Lumpy matte plasticine, fingerprint bumps, warm soft light, slightly crooked shapes. Good for: Warm, funny, handmade 
+- [`reel-skills-code-live-split`](skills/reel-skills-code-live-split/) — Code live split look for vertical (9:16) video. The result renders on top while the code that makes it types out underneath, a small mascot in the corner. Good 
+- [`reel-skills-collage-annotated`](skills/reel-skills-collage-annotated/) — Annotated collage look for vertical (9:16) video. Vintage paper cut-outs, each moving part boxed like an object detector with its animation parameter. Good for:
+- [`reel-skills-crt-matrix`](skills/reel-skills-crt-matrix/) — CRT matrix green look for vertical (9:16) video. Digital rain behind, the subject built of bright characters, phosphor glow, scanlines. Good for: Hacking, code,
+- [`reel-skills-cut-paper`](skills/reel-skills-cut-paper/) — Cut paper look for vertical (9:16) video. Every shape is a sheet of paper with a hard drop shadow, torn edges and visible grain. Good for: Warm, human explainer
+- [`reel-skills-cutaway-xray`](skills/reel-skills-cutaway-xray/) — Cutaway / X-ray look for vertical (9:16) video. The hull is sliced open to show tanks and the engine, with glowing inner parts and labels. Good for: How somethi
+- [`reel-skills-cyber-hud`](skills/reel-skills-cyber-hud/) — Cyber HUD look for vertical (9:16) video. Neon wireframe subject, target-lock brackets, radar sweep, one large readout, a faint grid. Good for: Security, AI, de
+- [`reel-skills-data-3d`](skills/reel-skills-data-3d/) — Data in 3D look for vertical (9:16) video. Extruded bars or stacks in perspective with a slow camera drift. Good for: Comparing a handful of magnitudes when you
+- [`reel-skills-dot-matrix-art`](skills/reel-skills-dot-matrix-art/) — Dot-matrix art look for vertical (9:16) video. A painting drawn into a grid of round LED dots on black, brightness mapped to dot size. Good for: Art-forward exp
+- [`reel-skills-failure-log`](skills/reel-skills-failure-log/) — Known failures when building and rendering code-driven vertical video, each with symptom, cause and fix. Read when a render looks wrong, a preview differs from 
+- [`reel-skills-flat-vector`](skills/reel-skills-flat-vector/) — Flat vector look for vertical (9:16) video. Solid colour blocks, no outlines, geometric shapes only. Good for: The safe default for explainers, tech and product
+- [`reel-skills-game-story-shorts`](skills/reel-skills-game-story-shorts/) — Voxel game shorts look for vertical (9:16) video. Voxel world of cubes with per-block colour noise and chunky outlined HUD text. Good for: Story shorts set in b
+- [`reel-skills-glitch-cut`](skills/reel-skills-glitch-cut/) — Glitch cut look for vertical (9:16) video. RGB channel split, horizontal slice displacement and block corruption on a hard cut. Good for: Transitions and shock 
+- [`reel-skills-glossy-space`](skills/reel-skills-glossy-space/) — Glossy space look for vertical (9:16) video. Chrome and pearl planets, a glass ring and a glossy toy-like subject on a deep gradient. Good for: Space, futures, 
+- [`reel-skills-glow-particles`](skills/reel-skills-glow-particles/) — Glow particles look for vertical (9:16) video. Thousands of additive points that form the subject, with a spiral tail and bloom. Good for: Science, energy, gala
+- [`reel-skills-hero-object-doc`](skills/reel-skills-hero-object-doc/) — Hero object (documentary) look for vertical (9:16) video. One calm object on a pale seamless background with hairline callouts and small-caps labels. Good for: 
+- [`reel-skills-host-corner`](skills/reel-skills-host-corner/) — A small mascot or host character in the corner of the frame that idles, reacts and talks, layered over any style pack. Use for listicles, tool roundups and comm
+- [`reel-skills-house-rules`](skills/reel-skills-house-rules/) — Baseline rules for any vertical short video (Reels, Shorts, TikTok): format, safe area, captions, audio level, deterministic rendering, facts and assets. Read f
+- [`reel-skills-ink-zine`](skills/reel-skills-ink-zine/) — Ink zine (riso) look for vertical (9:16) video. Three inks printed one after another on cream paper, slightly off register. Good for: Indie, editorial, culture 
+- [`reel-skills-isometric-2-5d`](skills/reel-skills-isometric-2-5d/) — Isometric 2.5D look for vertical (9:16) video. A tiny world on a floating slab, 30-degree projection, no vanishing point. Good for: Systems, cities, server room
+- [`reel-skills-kinetic-black`](skills/reel-skills-kinetic-black/) — Kinetic type on black look for vertical (9:16) video. Black canvas, huge type that lands word by word with the voice, one word in the accent colour. Good for: T
+- [`reel-skills-kinetic-quote`](skills/reel-skills-kinetic-quote/) — Kinetic quote look for vertical (9:16) video. A short quote set huge, one word in colour, a lower third with name and role. Good for: A strong sentence, an open
+- [`reel-skills-kit`](skills/reel-skills-kit/)
+- [`reel-skills-landing-replay`](skills/reel-skills-landing-replay/) — Event replay look for vertical (9:16) video. A low-detail 3D reconstruction: the path as a dotted line, ghost positions at fixed intervals, a replay HUD. Good f
+- [`reel-skills-lego-brick`](skills/reel-skills-lego-brick/) — Brick toy look for vertical (9:16) video. Everything built from studded bricks and plates, glossy plastic, on a baseplate. Good for: Playful explainers, build-u
+- [`reel-skills-liminal-horror`](skills/reel-skills-liminal-horror/) — Liminal space look for vertical (9:16) video. An empty, over-lit corridor with a vanishing point and wrong-coloured carpet; the subject tiny and far. Good for: 
+- [`reel-skills-line-graph`](skills/reel-skills-line-graph/) — Line graph look for vertical (9:16) video. One line draws itself across a chart, event dots get callouts, the headline number counts with the line head. Good fo
+- [`reel-skills-liquid-motion`](skills/reel-skills-liquid-motion/) — Liquid motion look for vertical (9:16) video. Iridescent blobs and a ribbon with glossy reflections and slow gradients. Good for: Abstract openers, transitions,
+- [`reel-skills-logo-reveal`](skills/reel-skills-logo-reveal/) — Logo reveal look for vertical (9:16) video. Mark and wordmark come out of darkness with a light sweep, ring burst and hairline underline. Good for: A logo opene
+- [`reel-skills-low-poly-city`](skills/reel-skills-low-poly-city/) — Low-poly city look for vertical (9:16) video. Faceted towers in a few flat colours, thick fog, sunset, the subject above the skyline. Good for: Cities, travel, 
+- [`reel-skills-map-route`](skills/reel-skills-map-route/) — Map route look for vertical (9:16) video. A glowing route draws across a dark map; pins pop on arrival and an ETA chip updates. Good for: Journeys, supply chain
+- [`reel-skills-math-manim`](skills/reel-skills-math-manim/) — Math lecture look for vertical (9:16) video. Equation, curve and construction lines drawn like a short proof. Good for: Physics, finance maths, short proofs, an
+- [`reel-skills-miniature-room`](skills/reel-skills-miniature-room/) — Miniature diorama look for vertical (9:16) video. Tilt-shift blur on a tiny model world, saturated colour, warm light, tiny people. Good for: Systems and places
+- [`reel-skills-paper-relief-map`](skills/reel-skills-paper-relief-map/) — Paper relief map look for vertical (9:16) video. Contours as stacked sheets of paper with real shadows, a dotted route, a pop-up label. Good for: Places, terrai
+- [`reel-skills-pixel-16bit`](skills/reel-skills-pixel-16bit/) — 16-bit pixel art look for vertical (9:16) video. Drawn small, snapped to a 16-colour palette with ordered dither, scaled up hard. Good for: Retro games, indie s
+- [`reel-skills-pixel-diorama`](skills/reel-skills-pixel-diorama/) — Pixel diorama look for vertical (9:16) video. A floating isometric island built from blocks, drawn at 160 × 284 and snapped to the palette. Good for: Places, sy
+- [`reel-skills-pixel-science-3d`](skills/reel-skills-pixel-science-3d/) — Pixel science 3D look for vertical (9:16) video. A small 3D render snapped to a 16-colour palette, with one pixel gauge per step and a typed subtitle. Good for:
+- [`reel-skills-probability-physics`](skills/reel-skills-probability-physics/) — Probability & physics sim look for vertical (9:16) video. Thousands of simulated paths fan out and the pile becomes the distribution. Good for: Risk, randomness
+- [`reel-skills-process-3d-host`](skills/reel-skills-process-3d-host/) — Glowing process + host look for vertical (9:16) video. A translucent sphere with a tiny model inside, a backlit stage; a host sits in a corner and captions high
+- [`reel-skills-product-spin`](skills/reel-skills-product-spin/) — Product spin look for vertical (9:16) video. Glossy metal hero on a seamless dark backdrop, big soft key light and a faint floor reflection. Good for: Product r
+- [`reel-skills-ps1-lowpoly`](skills/reel-skills-ps1-lowpoly/) — PS1 low-poly look for vertical (9:16) video. Cheap geometry, careful paint: 10-sided hulls with tiny hand-painted textures, vertex light, affine warp, fog, 15-b
+- [`reel-skills-ps2-y2k`](skills/reel-skills-ps2-y2k/) — PS2 / Y2K chrome look for vertical (9:16) video. Liquid chrome, acid green, silver sparkles, a fake OS window and a bitmap title. Good for: Early-web nostalgia,
+- [`reel-skills-qa-gate`](skills/reel-skills-qa-gate/) — Final check before a vertical video is called done. Runs an automatic probe (format, loudness, frozen picture, black frames) and a short manual checklist (safe 
+- [`reel-skills-retro-collage`](skills/reel-skills-retro-collage/) — Retro collage look for vertical (9:16) video. Torn newsprint, a halftone photo cut-out, tape, a stamped red circle and a wrong-sized headline. Good for: History
+- [`reel-skills-roblox-blocky`](skills/reel-skills-roblox-blocky/) — Roblox-style 3D look for vertical (9:16) video. Soft rounded blocky avatars with dot faces on smooth plastic parts, neon trim, one strong light and bloom. Good 
+- [`reel-skills-shape-morph`](skills/reel-skills-shape-morph/) — Shape morph look for vertical (9:16) video. One shape turns into the next; the trail shows the in-between states. Good for: Transformations: idea → product, sta
+- [`reel-skills-single-line-art`](skills/reel-skills-single-line-art/) — Single line art look for vertical (9:16) video. The whole picture is one hairline that never lifts; the dot at its end is the pen. Good for: Minimal, elegant, a
+- [`reel-skills-stat-reveal`](skills/reel-skills-stat-reveal/) — Stat reveal look for vertical (9:16) video. One giant number with a unit, backed by a crowd of icons that makes the scale physical. Good for: A single shocking 
+- [`reel-skills-sticker-explainer`](skills/reel-skills-sticker-explainer/) — Sticker explainer look for vertical (9:16) video. Cut-out objects with a thick white border scattered on one big canvas with notes and arrows. Good for: Listicl
+- [`reel-skills-stickman`](skills/reel-skills-stickman/) — Stickman look for vertical (9:16) video. 2.5D stickman: a real perspective ground and painted backdrops that parallax, ink-drawn stick people standing in it as 
+- [`reel-skills-synthwave-vhs`](skills/reel-skills-synthwave-vhs/) — Synthwave + VHS look for vertical (9:16) video. Striped sun, neon grid floor, silhouettes, scanlines, colour fringing and tape noise. Good for: Music, hype, 80s
+- [`reel-skills-terrain-flyover`](skills/reel-skills-terrain-flyover/) — Terrain flyover look for vertical (9:16) video. A big gradient sky with a sun disc, layered fog ridges in atmospheric perspective, a tiny focal subject. Good fo
+- [`reel-skills-timeline-rail`](skills/reel-skills-timeline-rail/) — Timeline rail look for vertical (9:16) video. A vertical rail where the current event glows and the others dim. Good for: Step-by-step sequences: countdowns, hi
+- [`reel-skills-tool-reel-host`](skills/reel-skills-tool-reel-host/) — Tool reel with a host look for vertical (9:16) video. A creator's tool roundup: numbered cards with hard shadows, a progress bar, karaoke captions and a robot h
+- [`reel-skills-ui-launch`](skills/reel-skills-ui-launch/) — UI launch look for vertical (9:16) video. A floating dashboard card with a rising chart, KPI chips and a primary button, soft gradient, cursor about to click. G
+- [`reel-skills-variety-captions`](skills/reel-skills-variety-captions/) — Variety-show captions look for vertical (9:16) video. Huge rounded text with layered outlines, stickers, bursts and a sound-effect word. Good for: Reactions, co
+- [`reel-skills-versus`](skills/reel-skills-versus/) — Versus look for vertical (9:16) video. Two sides, two colours, one metric at a time. Good for: A against B comparisons with 3 metrics. Not for: Comparing more t
+- [`reel-skills-vox-editorial`](skills/reel-skills-vox-editorial/) — Vox editorial collage look for vertical (9:16) video. Separate hand-cut paper pieces on a bold flat colour, assembled piece by piece: headline strips slap in, p
+- [`reel-skills-word-highlight-caption`](skills/reel-skills-word-highlight-caption/) — Karaoke-style captions that highlight the spoken word, built from word timestamps. Use for any vertical video with a voice-over. Includes a tested helper (kit/w
+- [`reference_first_game_rebuild`](skills/reference_first_game_rebuild/) — Reference-First Game Rebuild
+- [`reference_matched_story_video`](skills/reference_matched_story_video/) — Reference-Matched Story Video
+- [`regression-sweep`](skills/regression-sweep/) — Re-validates every previously-confirmed finding against its current target — detects drift (patched, mitigated, re-introduced). Cron-driven weekly sweep across 
+- [`remotion-best-practices`](skills/remotion-best-practices/) — Router for all Remotion skills
+- [`remotion-captions`](skills/remotion-captions/) — Transcribing, displaying and animating captions
+- [`remotion-create`](skills/remotion-create/) — Create a new Remotion video
+- [`remotion-docs`](skills/remotion-docs/) — Search Remotion documentation
+- [`remotion-elements`](skills/remotion-elements/) — Installs Elements, reusable video components such as titles, backgrounds, charts and caption styles, into a Remotion project with `npx remotion elements use`. R
+- [`remotion-interactivity`](skills/remotion-interactivity/) — Structures Remotion markup so layers, timing and styles are editable in Remotion Studio. Use when writing a new composition or restructuring existing markup.
+- [`remotion-license`](skills/remotion-license/) — Find Remotion license information, FAQs, terms, and where to buy a license.
+- [`remotion-maps`](skills/remotion-maps/) — Remotion Map animation knowledge
+- [`remotion-markup`](skills/remotion-markup/) — Content, animation and effects best practices
+- [`remotion-multimedia`](skills/remotion-multimedia/) — Interacting with Mediabunny
+- [`remotion-render`](skills/remotion-render/) — Export a Remotion video, still image, or editable OpenTimelineIO timeline
+- [`remotion-saas`](skills/remotion-saas/) — Build an app with Remotion
+- [`remotion-studio`](skills/remotion-studio/) — Preview a Remotion video
+- [`remotion-upgrade`](skills/remotion-upgrade/) — Upgrade Remotion, and related packages
+- [`remotion-video`](skills/remotion-video/) — Remotion Video
+- [`report-writing`](skills/report-writing/) — Bug bounty report writing for H1/Bugcrowd/Intigriti/Immunefi — report templates, human tone guidelines, impact-first writing, CVSS 3.1 scoring, title formula, i
+- [`research-primary-sources`](skills/research-primary-sources/) — Investigate a question against high-trust primary sources and capture the findings as a Markdown file in the repo. Use when the user wants a topic researched, d
+- [`reverse-engineering`](skills/reverse-engineering/) — Static and dynamic reverse engineering — ELF/PE analysis, custom-VM bytecode, packed binaries, anti-debug bypass, Frida hooking.
+- [`risk-prioritiser`](skills/risk-prioritiser/) — Risk-based prioritisation of confirmed attack paths. Combines exploit feasibility, technical CVSS severity, and asset business impact into a single ranked list 
+- [`sapper-v2`](skills/sapper-v2/) — Sapper v2 fact-intent graph untuk CTF/pentest berizin dan kampanye agen multi-langkah. Pakai hanya target lab sendiri, CTF yang disediakan untuk diserang, atau 
+- [`scenario-blender`](skills/scenario-blender/) — Use when an agent works in an open Blender scene through the Scenario for Blender extension's local MCP server (scenario-blender on 127.0.0.1:9876): connecting 
+- [`script-generator`](skills/script-generator/) — Generates optimized, syntax-validated scripts on demand. Never executes — only generates, optimizes, and validates.
+- [`script-to-video`](skills/script-to-video/) — Create and revise narrated explainer videos and process devlogs (16:9 YouTube or 9:16 Shorts) using the creator's recordings or local TTS, matched footage, web 
+- [`second-read-proofreading`](skills/second-read-proofreading/) — >-
+- [`security-arsenal`](skills/security-arsenal/) — Security payloads, bypass tables, wordlists, gf pattern names, always-rejected bug list, and conditionally-valid-with-chain table. Use when you need specific pa
+- [`security-research`](skills/security-research/) — >
+- [`seo-audit`](skills/seo-audit/) — When the user wants to audit or diagnose SEO, or asks why traffic dropped, a page won't rank, or whether a setup like canonicals, hreflang, or redirects is righ
+- [`server-side`](skills/server-side/) — Server-side vulnerability testing - SSRF, HTTP Request Smuggling, Path Traversal, File Upload, Insecure Deserialization, and Host Header injection.
+- [`short-editing`](skills/short-editing/) — Edits a talking-head take end to end into a paper-style motion design short (1080x1920, also 1:1 and 16:9) with its own render engine (Node + Chrome + ffmpeg, f
+- [`shorts-retention-hook-pacing`](skills/shorts-retention-hook-pacing/) — Hook, pacing, dan retensi video animasi/cerita Shorts-Reels agar tidak stuck di distribusi awal. Pakai sebelum menulis naskah, saat QC frame pertama, dan saat m
+- [`skill-creator`](skills/skill-creator/) — Create new skills, modify and improve existing skills, and measure skill performance. Use when users want to create a skill from scratch, edit, or optimize an e
+- [`skill-prune`](skills/skill-prune/) — Identify and remove negative-ROI skill content — orphan files, never-read entries, duplicates, content reintroducing challenge-specific lore. Inverse of /skill-
+- [`skill-security-auditor`](skills/skill-security-auditor/) — Use before installing any skill or plugin from an untrusted source, or when asked if a skill is safe. Scans scripts, SKILL.md and dependencies for exfiltration,
+- [`skill-update`](skills/skill-update/) — Skill creation, update and management — generates skill directory structure, validates against best practices, enforces line count limits. Use when creating, up
+- [`social-content`](skills/social-content/) — When the user wants organic social content for LinkedIn, X, Instagram, TikTok, or Facebook, or asks what to post, which format to favor, or from which account: 
+- [`social-media-analyzer`](skills/social-media-analyzer/) — Score social performance: engagement rate, reach, ROI per platform, benchmarks. Load whenever the user asks which platform performs best, if posts are working, 
+- [`solana-dev`](skills/solana-dev/) — Use when user asks to "build a Solana dapp", "write an Anchor program", "create a token", "debug Solana errors", "set up wallet connection", "test my Solana pro
+- [`source-code-scanning`](skills/source-code-scanning/) — Security-focused source code review and SAST. Scans for vulnerabilities (OWASP Top 10, CWE Top 25), CVEs in third-party dependencies/packages, hardcoded secrets
+- [`stickman-story`](skills/stickman-story/) — Stickman Story
+- [`supply-chain-attack-recon`](skills/supply-chain-attack-recon/) — External recon for software supply-chain attack surface — package-namespace squatting candidates, dependency-confusion vulnerabilities, GitHub Actions injection
+- [`system`](skills/system/) — System exploitation testing - Active Directory attacks, privilege escalation (Linux/Windows), and exploit development.
+- [`systematic-debugging`](skills/systematic-debugging/) — Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes
+- [`t3mp3st-lab`](skills/t3mp3st-lab/) — T3MP3ST lab-only — pentest harness multi-agent, hanya lab/CTF/target berizin tertulis
+- [`tailored-resume-generator`](skills/tailored-resume-generator/) — Analyzes job descriptions and generates tailored resumes that highlight relevant experience, skills, and achievements to maximize interview chances
+- [`techstack-identification`](skills/techstack-identification/) — OSINT-based technology stack identification. Routes to 6 domain sub-skills (frontend, backend, infra, security, osint, correlation) to discover a target's stack
+- [`test-driven-development`](skills/test-driven-development/) — Use when implementing any feature or bugfix, before writing implementation code
+- [`theme-factory`](skills/theme-factory/) — Toolkit for styling artifacts with a theme. These artifacts can be slides, docs, reportings, HTML landing pages, etc. There are 10 pre-set themes with colors/fo
+- [`ti-ingest`](skills/ti-ingest/) — Threat-intel signal ingest — converts a CVE + affected-asset + claim payload into a queued engagement-scope row for the validation pipeline.
+- [`trading-lab-discipline`](skills/trading-lab-discipline/) — Trading lab discipline
+- [`transilience-report-style`](skills/transilience-report-style/) — Generate a Transilience-branded PDF report (pentest, vuln assessment, compliance, threat intel) from a single findings JSON using the bundled ReportLab generato
+- [`triage-validation`](skills/triage-validation/) — Finding validation before writing any report — 7-Question Gate (all 7 questions), 4 pre-submission gates, always-rejected list, conditionally valid with chain t
+- [`tts-voiceover`](skills/tts-voiceover/) — Text-to-speech for voiceovers and spoken output. Renders narration for product, feature, and demo videos as per-scene audio files with exact durations, timing o
+- [`twitter-algorithm-optimizer`](skills/twitter-algorithm-optimizer/) — Analyze and optimize tweets for maximum reach using Twitter's open-source algorithm insights. Rewrite and edit user tweets to improve engagement and visibility 
+- [`ui-ux-pro-max`](skills/ui-ux-pro-max/) — UI/UX design intelligence for web, mobile, and desktop. This skill should be used when designing, building, reviewing, or fixing interfaces, including pages, co
+- [`verification-before-completion`](skills/verification-before-completion/) — Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and confirming output be
+- [`verify_tool_readiness`](skills/verify_tool_readiness/) — Verify tool readiness
+- [`video-ai-toolkit`](skills/video-ai-toolkit/) — Router tool video AI gratis dari postingan @AZ1Z1M (19 Des 2026, perintah Zulfan "Pakai aj jadiin skill video"). WAJIB dibaca+dipakai sebelum bikin/edit video a
+- [`video-animatic`](skills/video-animatic/) — Use when building an animation, motion graphic, kinetic type, animated chart from data, or animatic with code and rendering it to MP4 frame-exact. Compiles a sc
+- [`video-beat-board`](skills/video-beat-board/) — Use whenever the user asks "will this voice-over fit in 30 seconds?", "is my reel script too long?", "what should I cut?", or wants a video script turned into a
+- [`video-conform`](skills/video-conform/) — Use when finishing a video for delivery - mix voice-over and music, normalize loudness, add or burn in captions, and export a checked MP4 that plays everywhere.
+- [`video-content-strategist`](skills/video-content-strategist/) — Use for video strategy, scripts, YouTube SEO, short-form pipelines (Reels, TikTok, Shorts) or turning long content into video, before scripting. Sets hooks, str
+- [`video-director`](skills/video-director/) — Use whenever the user asks you to make, plan or produce a whole video - a launch teaser, promo, explainer, trailer, social clip or short film - from an idea, a 
+- [`video-subtitles-translate`](skills/video-subtitles-translate/) — Transcribe a video and add translated subtitles in any language, either burned into the picture or as a selectable soft track. Takes an X/Twitter, YouTube, or a
+- [`vmware-vcenter-attack`](skills/vmware-vcenter-attack/) — VMware vSphere / vCenter Server external attack matrix — version fingerprinting, the high-impact CVE chain (CVE-2021-21972 vRealize unauth file upload, CVE-2021
+- [`web-app-logic`](skills/web-app-logic/) — Web application logic testing - business logic flaws, race conditions, access control, cache poisoning/deception, and information disclosure.
+- [`web2-recon`](skills/web2-recon/) — Web2 recon pipeline — subdomain enumeration (subfinder, Chaos API, assetfinder), live host discovery (dnsx, httpx), URL crawling (katana, waybackurls, gau), dir
+- [`web3-audit`](skills/web3-audit/) — Smart contract security audit — 10 DeFi bug classes (accounting desync, access control, incomplete path, off-by-one, oracle, ERC4626, reentrancy, flash loan, si
+- [`web3-audit-system-arsen`](skills/web3-audit-system-arsen/) — Sistem audit keamanan Web3 dari thread Arsen (@arsen_bt, 16 Des 2026) — fondasi smart contract, workflow AI per arsitektur, fuzzing invariant terus-menerus, thr
+- [`webapp-testing`](skills/webapp-testing/) — Toolkit for interacting with and testing local web applications using Playwright. Supports verifying frontend functionality, debugging UI behavior, capturing br
+- [`writeup-ingest`](skills/writeup-ingest/) — Reusable bug-bounty writeup / CVE ingestion pipeline for the BB-OS skill library. Converts 2024-2026 disclosed reports, CVEs, and vendor advisories into additiv
+- [`writing-beats`](skills/writing-beats/) — Writing, exploit; assemble raw material into a journey of beats, grounding each term before a beat leans on it.
+- [`writing-plans`](skills/writing-plans/) — Use when you have a spec or requirements for a multi-step task, before touching code
+- [`writing-shape`](skills/writing-shape/) — Writing, exploit: shape raw material into an article, paragraph by paragraph.
+- [`x-twitter-growth`](skills/x-twitter-growth/) — Use for growing on X/Twitter: tweets, threads, profile audit, competitors or posting plan. Audits the profile with profile_auditor.py, drafts with tweet_compose
+- [`xlsx-spreadsheet`](skills/xlsx-spreadsheet/) — Use this skill any time a spreadsheet file is the primary input or output. This means any task where the user wants to: open, read, edit, or fix an existing .xl
+- [`youtube-transcript-search`](skills/youtube-transcript-search/) — Use for any YouTube URL, video ID or @handle, or a request for transcripts, video search, channel, playlist or new-upload monitoring. Fetches them with yt-dlp, 
+- [`yt-audit`](skills/yt-audit/) — >-
+- [`yt-chapters`](skills/yt-chapters/) — >-
+- [`yt-comment`](skills/yt-comment/) — >-
+- [`yt-edit`](skills/yt-edit/) — >-
+- [`yt-package`](skills/yt-package/) — >-
+- [`yt-plan`](skills/yt-plan/) — >-
+- [`yt-retention`](skills/yt-retention/) — >-
+- [`yt-script`](skills/yt-script/) — >-
+- [`yt-seo`](skills/yt-seo/) — >-
+- [`yt-shorts`](skills/yt-shorts/) — >-
+- [`yt-viral`](skills/yt-viral/) — >-
+- [`ywh-gotchas`](skills/ywh-gotchas/) — Reference table of per-class false-positive patterns, minimum proof requirements, and impact overclaim traps for YesWeHack reports. Load this when a report clai
+- [`ywh-rules`](skills/ywh-rules/) — Always-on drafting discipline for YesWeHack bug bounty reports. Load this at the start of any report-writing / findings session. Never invent facts, never write
+- [`ywh-triage`](skills/ywh-triage/) — Self-validates a YesWeHack bug bounty report draft before submission. Run on every draft. Returns a verdict (READY / NEEDS FIXES / DO NOT SUBMIT) with concrete 
+- [`ywh-write`](skills/ywh-write/) — Structure and per-section format reference for a YesWeHack bug bounty report. Use when the hunter is writing up a confirmed finding and needs the format. Trigge
+- [`ziven-50-repos`](skills/ziven-50-repos/) — Ziven 50 Repos

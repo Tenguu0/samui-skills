@@ -1,0 +1,57 @@
+name: reference_first_game_rebuild
+title: Reference-First Game Rebuild
+description: Rebuild or polish a game against a named visual reference by studying every reference screen first and previewing only a complete surface that passed a separate checker audit.
+category: Creation
+include_in_prompt: true
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - message:a8cc600d-db73-425a-94f6-c17c72e0ce82
+  - message:0b56b14b-b1d5-4a72-925e-b4c86fd7999d
+  - message:d9a94e2c-f48e-4096-93d7-6a980b58f811
+  - message:0ebc239e-f32a-4f06-82e4-133199a1f239
+  - message:51dc0e1d-3fe0-4610-8bea-f872a8d62ae5
+  - message:100a00c1-e1be-41c7-bd7a-271d79d3b454
+  - message:e655bd00-174f-45ae-9f3e-4e7eea78c136
+  - message:6936da6f-660e-4b63-86ea-07c5c455a298
+  - message:38d1d3e3-79a4-4882-aa33-0dda065f5fe5
+  - message:321a35fd-29dd-4c9d-83c2-6501588b36b5
+  - message:1534323b-8e81-47b8-9b5c-cb5a95ae980f
+  - message:7dde56e6-ec89-4f78-9598-d1e6012fbfb0
+  - message:86363337-7511-43a8-a255-29db5342d2af
+  - message:d04eab55-2bc9-4488-81bb-c6fd41190921
+  - message:9a4cee3a-785b-45bb-aa43-07659a4e4be1
+  - message:2ee11a1e-f8f8-42e6-a002-c01fbac4ad03
+  - message:a5edec9a-6ef6-4518-bfbb-b051961ee28b
+  - message:4a4bdf84-7d65-4dfa-9a19-40b4b2cfb0d7
+  - message:fb794e16-5c9b-4906-8802-6c3164a22182
+  - message:d4234579-1530-4c2e-8b83-d051ba020d40
+  - message:9eaa2b30-9a32-43a2-8c69-dea83a60afba
+  - message:9992be81-7475-4392-a5e5-f81b4bf2b0b6
+  - message:c688141f-d0b3-46c1-8ef2-39cf12110c57
+  - message:ad112b15-2991-4216-8dc1-11da9654a064
+  - message:435f83e3-e15e-4225-81f5-d1c3f0127fd9
+  - message:ec1422fc-118a-44e6-a4dd-53a97ac56e77
+  - message:72d41cdb-9e0c-4666-a2a5-9084b8f50cd3
+  - message:55aeac97-eeb4-4246-b4fc-23ab72c2d6d6
+  - message:a5ce296c-2787-4d5c-a4ea-f78e924143c5
+  - message:9442fc11-25ab-43da-9cbf-af8c180f88f8
+  - message:33a284fc-3ee7-46c4-b68a-b88f41e365c8
+  - message:37bfef8a-6fb4-4d39-b9a0-c874050704cb
+  - message:e2b92ef0-edea-46aa-b924-ab7be5afd70f
+  - message:e878004d-f208-49d0-9715-9d92d7fd325e
+  - message:166d8f82-dbd6-4a4f-918e-6cce6c362fa7
+  - message:2fe51677-3b41-497c-8a6d-34cf34a6aba2
+  - message:555faedb-6f35-456c-9bec-e4325efda6f4
+  - message:c154f2e4-06f1-4cc6-bac2-33dd2e8529ff
+  - message:6733554e-7200-4ed5-8f74-32f452c8a352
+  - message:b8533347-bbca-43fc-8207-1583da679641
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: Within 14 days after this update, at least 1 game preview is shown as a full review of two or more labelled contact sheets covering deep screens, only after a completed audit coverage matrix covering every screen, element, system, figure, control, mode and stage with pass or fail or not tested per gate and evidence for each, a checker pass separate from the builder pass, the quality control and bug searching skills and tools that fit actually run and recorded with their evidence, balance playtests at low, mid and maximum progression covering summon rates and pity, battle length, turn order and difficulty gating, measured low end phone performance on the heaviest screens, and a provenance note naming the real tool behind figures, movement, effects and icons, with no report or preview sent while fixable shortcomings were still known, no deploy before the user explicitly says deploy, no deploy claimed before the user link serves the new version, and no preview rejected for a cut or sliced figure, mixed facing, inconsistent figure scale, dead system, duplicate or useless bar, overlapping or covered text, scroll position loss, unbalanced pity or battle, or a fault the matrix marked pass or left untested. If no game preview is shown, the result is inconclusive rather than a pass.
+    window_days: 14
+  needs_review: false
+  rationale: On 2026-12-14 the game rebuild was previewed piecemeal through many versions and the user had to correct the same class of faults for hours, including floating figures, stiff seated poses, a lobby that got worse with unclear vectors and circles, childish icons and unfinished summon, shop and inventory screens. The user ordered the reference studied in full before any preview, said not to deploy without an explicit deploy order twice, and closed by waiting for the next day result and warning that progress had better not be small. Skill search found epic_seven_reference, which holds measured layout numbers and a screen checklist for that one game, and reference_matched_story_video, which gates story video stills before rendering. Neither holds the process gate this failure needs, namely studying every reference screen before building, completing the whole main surface before previewing, self checking screenshots against the reference, checking each version for regression, and holding deploy until the user says so. This skill adds that gate and points to the reference skill for the numbers instead of copying them. Update on 2026-12-16 after the 2026-12-15 day repeated the same class despite this skill. Pasted wings, a hand sliced lobby rig, flat vector and procedural icons, leftover summon text, framework defaults, yellow circles after they were banned and boxed portraits all reached the user labelled as checked, and a deploy claim did not reach his phone. The user ordered QC to pass only what meets the requirements, asked why pasted work passed QC after being told that morning, ordered character movement to use a real tool, asked why QC limits are not set automatically, and ordered tools instead of manual edits. The unmanaged hollow_crown_visual_qc skill already holds that project checklist and machine gate, so this update adds only the general missing gates to the managed skill, namely tool provenance researched before building, a whole surface banned element and default and leftover sweep, click every control, regression against the best seen screen, and live link verification after deploy. Update on 2026-12-17 after the 2026-12-16 day repeated the fault class again. Overlapping buttons, stray emoji and boss portraits overflowing stage bars reached the user in a full review, touch scrolling triggered controls, menus would not reopen, announcement scrolling dismissed the panel, developer mode did not work, card screens ran heavy on a low end phone, assets downloaded again on repeat visits, and a reference search brought the wrong composition twice until the user supplied the reference and a companion model search himself. The user ordered a full review of two or three or more contact sheets down to deep screens before playing, ordered every element and stage retested before any deploy ready claim, asked for the game made light on his phone, and ordered quality gates and role playing game elements researched proactively instead of waiting for him to revise faults one by one. The unmanaged hollow_crown_visual_qc skill already holds that project checklist, thresholds and machine gate and was extended overnight with project gates, so this update adds only the general missing gates to the managed skill, namely researched quality gates, reference search escalation after two misses, geometry overlap and overflow checks, interaction state playtests, measured low end performance, and full review contact sheet delivery. Update on 2026-12-18 after the 2026-12-17 day repeated the fault class a fourth day and named the missing execution discipline. Cut lobby hands, sliced bosses, mixed facing, floating and inconsistently scaled figures, duplicate and useless bars, covered and overlapping text, text only relics, a spirit system with no surface, scroll position resetting after opening a hero, equipment that would not scroll, pity that paid out within ten summons, arena heroes dying in two hits at full level against enemies twice their size, and modes finished within minutes all reached the user, who had to enumerate them himself and said he was tired of revising. He ordered shortcomings fixed to zero before being told, ordered everything checked before any report, told Muse to use bug searching and quality searching skills, said skill and tool use is mandatory and to get help instead of pretending to be able to build it alone, and objected that audits were done one element at a time instead of across every element. The unmanaged hollow_crown_visual_qc skill absorbed the project thresholds for these faults overnight, including pity, economy and scroll gates, so this update adds only the general execution gates that checklist cannot enforce by itself, namely a whole surface audit coverage matrix with evidence per cell and not tested treated as fail, a dead system and useless element check, quality control skills and tools actually run and recorded rather than named, a checker pass separate from the builder pass, no report or preview while fixable shortcomings remain known, a roster wide figure integrity sweep, scroll end and position retention, and balance playtests across progression levels.
+  review_after: 2027-01-01T05:46:00+07:00
+  reviewed_at: 2026-12-18T05:46:00+07:00

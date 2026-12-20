@@ -1,0 +1,42 @@
+name: reference_matched_story_video
+title: Reference-Matched Story Video
+description: Build a short AI or coded story video that matches a chosen visual reference or proven published format, proving its element inventory and subject likeness in samples before any full render.
+category: Creation
+include_in_prompt: true
+skill_improvement:
+  managed: true
+  status: active
+  evidence_handles:
+  - message:ec7bdc7a-8066-40fc-9688-7dc282ccd34d
+  - message:9dd8602e-ee39-49ee-802e-85dd0bb445f6
+  - message:3e1c36df-4ea4-4f65-a27f-c2d1b6412fe2
+  - message:894e6135-0a9e-4bdd-ab36-aaa5b5bcbf2a
+  - message:assistant-msg-30553379-aeac-443a-aad6-6f1adfada055
+  - message:e135ac9a-bf22-4c5c-b632-5171043c4d4d
+  - message:assistant-msg-ba6f0c8e-a4af-a4b9-342d-bae7823ffcba
+  - message:2b227078-9425-4fcd-b9ff-34490068ccf6
+  - message:0be18ca5-e239-4a7a-9b89-2c4959f76426
+  - message:e16aee30-3693-4359-919a-37ee6c5a1197
+  - message:3031aa3d-dd84-4ad0-a288-c12699211af8
+  - message:7c625d9e-5738-4b9b-8984-f690b11b3b62
+  - message:5b43db16-07ab-4172-991e-1bcb6b4c2f29
+  - message:bd97553e-bcf1-4dc8-98ab-22271ea04d69
+  - message:74e18c33-4a00-4f9e-a311-9306d3056e0a
+  - message:3f400e4e-6acc-4efb-b897-fa23fa5796c7
+  - message:ef188b2c-218b-41c3-a730-4d46dae71aa9
+  - message:e88a221c-6836-4486-9741-5e9950102744
+  - message:3212f8a2-c956-4e1e-9775-5db21f96d469
+  - message:d720a526-f715-453b-b7be-0ea6b6203728
+  - message:e0231158-4b94-49d8-bec8-21ad9fd243a6
+  - message:80528e04-f734-4f57-b70e-8cb71d066270
+  - message:3b167b94-2a70-475b-991a-577ac0034a99
+  measurement:
+    proxy_metric_id: objective_success_rate
+    success_criterion: Within 14 days after this update, at least 1 story video build that claims to match a proven format first reports an element by element inventory of a published video covering fixed bands and labels, caption treatment, progress element, scene order and timing, what moves, duration cap, and character appearance triggers, size and absence, rebuilds from a saved canonical format note, keeps a deliberately still or conditional character exactly as the format has it, and sends no preview over the duration cap or rejected for drifting from the old format, a missing or wrong style character, or notes that could not be found. Builds in a new moving direction still prove anatomy and walking samples where that direction requires them. If no story video is built, the result is inconclusive rather than a pass.
+    window_days: 14
+  needs_review: false
+  rationale: Repeated story video builds finished technically but failed visually. The user required good or perfect quality rather than merely decent (message:ec7bdc7a-8066-40fc-9688-7dc282ccd34d), rejected a return to primitive shapes (message:9dd8602e-ee39-49ee-802e-85dd0bb445f6), and rejected a static subject with bouncing repeated shots (message:3e1c36df-4ea4-4f65-a27f-c2d1b6412fe2). One cut passed internal motion, loudness and black frame checks yet was rejected as unpublishable (message:894e6135-0a9e-4bdd-ab36-aaa5b5bcbf2a, message:assistant-msg-30553379-aeac-443a-aad6-6f1adfada055), and a later assembled 76.5 second render was rejected because the main subjects did not look like the real thing and were spaced too far apart (message:e135ac9a-bf22-4c5c-b632-5171043c4d4d, message:assistant-msg-ba6f0c8e-a4af-a4b9-342d-bae7823ffcba). Existing stickman_story, remotion_video and animation_studio skills cover kits, render commands and tool choice, but none requires measured reference parity, subject likeness stills side by side before an expensive render, a per scene detail budget, unique shot perspectives, or separating visual parity from technical QC. This skill adds that missing gate without replacing the tool skills, and also covers resumable chunked renders and phone sized previews after a 103MB preview could not play on the phone (message:2b227078-9425-4fcd-b9ff-34490068ccf6).
+    Update on 2026-12-19 after the 2026-12-18 stickman direction was abandoned the same day it was adopted. Previews were rejected all day for proportions far from the reference with no neck and a boxy body (message:0be18ca5-e239-4a7a-9b89-2c4959f76426), hands like pasted shapes until the user spelled out neck, collar, sleeves, hands, footwear and expression himself (message:e16aee30-3693-4359-919a-37ee6c5a1197), one leader character reused in market and kitchen instead of a cast per story role (message:3031aa3d-dd84-4ad0-a288-c12699211af8), a build that drifted from the agreed model to one scene (message:7c625d9e-5738-4b9b-8984-f690b11b3b62), the agreed benchmark model deleted in storage cleanup before deploy (message:5b43db16-07ab-4172-991e-1bcb6b4c2f29), and feet still not on the ground with a static background, idle swaying and teleport transitions (message:bd97553e-bcf1-4dc8-98ab-22271ea04d69). The user ordered the reference watched to the end before building (message:74e18c33-4a00-4f9e-a311-9306d3056e0a), then deleted the stickman direction, reverted to the usual story format and ordered the published videos watched before building (message:3f400e4e-6acc-4efb-b897-fa23fa5796c7, message:ef188b2c-218b-41c3-a730-4d46dae71aa9). Skill search found stickman_story and animation_studio tool kits but no gate for anatomy sheet, walking sample, cast per role, benchmark preservation or stopping the preview loop, so this update adds those gates to the managed skill instead of a new one. Update on 2026-12-20 after the 2026-12-19 batch drifted from the proven format the same morning this skill was last updated. The user said the story video differed from the old ones and asked whether the notes were lost (message:e88a221c-6836-4486-9741-5e9950102744, message:3212f8a2-c956-4e1e-9775-5db21f96d469), a preview had no person character at all (message:d720a526-f715-453b-b7be-0ea6b6203728), and he ordered the old video watched for what the character looks like, when it appears, how the video moves and what its elements are, with the elements reported before rebuilding (message:e0231158-4b94-49d8-bec8-21ad9fd243a6, message:80528e04-f734-4f57-b70e-8cb71d066270). That audit showed a deliberately still format with a flat character appearing only at narration moments, which this skill's generic alive subject, anatomy and travel gates could actively pull away from, and the rebuilt preview then ran over the short duration cap (message:3b167b94-2a70-475b-991a-577ac0034a99). This update adds the element inventory, canonical note reconstruction, proven format precedence over generic motion defaults, and a duration cap check before preview.
+  review_after: 2027-01-03T02:56:00+07:00
+  reviewed_at: 2026-12-20T02:56:00+07:00
+  run_id: sirun_0e9dfc7016044bccad9acf9bbecb8eb4
