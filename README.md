@@ -2,7 +2,7 @@
 
 Koleksi skill Muse milik Tenguu0 (Zulfan), dipublikasikan 20 Desember 2026.
 
-Total: **388 skill** di folder `skills/`.
+Total: **395 skill** di folder `skills/`.
 
 Catatan: file rahasia (`.env`, kunci, token), `.venv`, `node_modules`, cache, dan `.git` bersarang dikecualikan dari repo ini.
 
@@ -11,12 +11,15 @@ Catatan: file rahasia (`.env`, kunci, token), `.venv`, `node_modules`, cache, da
 - [`agent-reach`](skills/agent-reach/) — Agent Reach kanal publik saja untuk Zulfan — cari/baca konten publik X, Reddit, YouTube, Bilibili, GitHub, RSS, web. DILARANG menyalin sesi login Chrome, login,
 - [`agentic_confirmation_retry`](skills/agentic_confirmation_retry/) — Binance Agentic confirmation retry
 - [`agentware-winners-patterns`](skills/agentware-winners-patterns/) — Pola menang Agentware 2026 untuk hackathon agent unattended — pekerjaan nyata selesai tanpa manusia, model tanpa tools, guardrails ditegakkan kode bukan prompt,
+- [`ai-design-resources-lucass`](skills/ai-design-resources-lucass/) — Sumber desain AI Lucas @lucass0x: scrolltide, godly, fontshare, realtimecolors, shaders/components/ui. Pakai tiap desain web/UI/dashboard/game UI, cek lisensi sebelum komersial, laporkan yang kepakai.
 - [`ai-hack-tools`](skills/ai-hack-tools/) — AI Hack Tools — AI Security Tool Stack
+- [`ai-motion-studio-bigmayrr`](skills/ai-motion-studio-bigmayrr/) — AI Motion Studio Mayor: 38 tool motion/3D/CAD/voice/video termasuk HyperFrames, Remotion, Blender MCP, Three.js, FFmpeg. Pakai tiap video/motion/3D, pin versi, jangan curl|bash.
 - [`ai-seo`](skills/ai-seo/) — When the user wants to get cited and recommended in AI answers (ChatGPT, Perplexity, AI Overviews), or asks why AI cites a competitor, which content gets cited,
 - [`ai-threat-testing`](skills/ai-threat-testing/) — Offensive AI security testing and exploitation framework. Systematically tests LLM applications for OWASP Top 10 vulnerabilities including prompt injection, mod
 - [`algorithmic-art`](skills/algorithmic-art/) — Creating algorithmic art using p5.js with seeded randomness and interactive parameter exploration. Use this when users request creating art using code, generati
 - [`anatomy`](skills/anatomy/) — Build crafted, highly detailed, interactive isometric SVG figures that explain a technical idea as a real physical object (a test rig, a dial gauge, a cabinet o
 - [`anatomy-reveal`](skills/anatomy-reveal/) — Build any physical object (a product, a tool, furniture, an instrument, a shoe, a vehicle, a piece of jewellery, kitchenware, a toy, even a fruit or a flower) a
+- [`animation-repos-avery`](skills/animation-repos-avery/) — 21 repo animasi Avery: GSAP, Motion, Lottie, Rive, Manim, tsparticles, react-bits. Pakai tiap animasi/video/UI/game, saring lisensi sebelum install.
 - [`animation-repos-ethan`](skills/animation-repos-ethan/) — Animation Repos — Ethanm876 (aturan lokal Zulfan 17 Des 2026)
 - [`animation-studio`](skills/animation-studio/) — Animation Studio — Toolbox
 - [`api-security`](skills/api-security/) — API security testing - GraphQL, REST API, WebSocket, and Web-LLM attack techniques.
@@ -103,10 +106,12 @@ Catatan: file rahasia (`.env`, kunci, token), `.venv`, `node_modules`, cache, da
 - [`free_mint_eligibility_gate`](skills/free_mint_eligibility_gate/) — Free mint gate and Agentic confirmation
 - [`frontend-design`](skills/frontend-design/) — Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making ch
 - [`game-build-order-logo-loading-cutscene-lobby`](skills/game-build-order-logo-loading-cutscene-lobby/) — WAJIB dipakai tiap bikin/revisi/QC/audit/deploy game Zulfan (Hollow Crown, Rimba Strike, Last Lantern, EMBERLINE, game baru, make.fun game, jam/hackathon). Skil
+- [`game-dev-sites-ozgur`](skills/game-dev-sites-ozgur/) — 20 situs game dev Ozgur: game-icons, redblob, game UI database, shadertoy, Tiled, sfxr, beepbox, freesound. Pakai tiap build game, cek lisensi/kredit aset.
 - [`game-universe-studio`](skills/game-universe-studio/) — Use when building a browser game prototype (Canvas, WebGL, Three.js, PixiJS, Babylon) and its character turnaround sheet, sprite set, procedural Web Audio sound
 - [`gemini-api-cli`](skills/gemini-api-cli/) — Gemini API CLI — saringan Zulfan (20 Des 2026)
 - [`gif-creator`](skills/gif-creator/) — Knowledge and utilities for creating animated GIFs optimized for Slack. Provides constraints, validation tools, and animation concepts. Use when users request a
 - [`github-workflow`](skills/github-workflow/) — GitHub workflow automation — branching, committing, pushing, pull requests, issues, and code review. Use when asked to commit, push, create PRs/branches/issues,
+- [`google-agent-repos-rosenacry`](skills/google-agent-repos-rosenacry/) — 16 repo Google rose: ADK, design.md, stitch-skills, workspace cli, langextract, LiteRT. Pakai tiap agent/desain/data/Android, jangan install semua, akun/DB hanya persetujuan eksplisit.
 - [`graphic-design-vocab`](skills/graphic-design-vocab/) — Real graphic-design vocabulary for AI image prompts so posters and memes don't look generic. Use whenever generating or art-directing a poster, meme, flyer, cov
 - [`gsap-core`](skills/gsap-core/) — Official GSAP skill for the core API — gsap.to(), from(), fromTo(), easing, duration, stagger, defaults, gsap.matchMedia() (responsive, prefers-reduced-motion).
 - [`gsap-frameworks`](skills/gsap-frameworks/) — Official GSAP skill for Vue, Svelte, and other non-React frameworks — lifecycle, scoping selectors, cleanup on unmount. Use when the user wants animation in Vue
@@ -193,6 +198,7 @@ Catatan: file rahasia (`.env`, kunci, token), `.venv`, `node_modules`, cache, da
 - [`long-to-shorts-clips`](skills/long-to-shorts-clips/) — Turns one long video (YouTube link, podcast, webinar, livestream, or a local file) into finished vertical shorts. Use when the user says long to short, repurpos
 - [`m365-entra-attack`](skills/m365-entra-attack/) — Microsoft 365 / Entra ID red-team attack chain — current 2026 reality. AADSTS code reference, user enumeration vectors (with hardening status), Smart Lockout ma
 - [`makefun_bounty_submission`](skills/makefun_bounty_submission/) — Make.fun bounty submission
+- [`manga-ai-workflow-elessar`](skills/manga-ai-workflow-elessar/) — 20 repo manga AI Elessar: line art, warna, halaman, karakter, terjemahan, upscale. Pakai tiap manga/komik/anime art, cek lisensi/GPU, utamakan CPU ringan.
 - [`marketing-analytics`](skills/marketing-analytics/) — When the user wants to set up or audit analytics, or asks whether a metric or number is calculated right, what to track, or how to name events: tracking plans, 
 - [`marketing-psychology`](skills/marketing-psychology/) — When the user wants to apply psychology to marketing, or asks why buyers behave or value things as they do, or whether a persuasion tactic is honest: biases, me
 - [`mcp-builder`](skills/mcp-builder/) — Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when b
@@ -206,6 +212,7 @@ Catatan: file rahasia (`.env`, kunci, token), `.venv`, `node_modules`, cache, da
 - [`muse-active-learning`](skills/muse-active-learning/) — Muse 在任务卡住、结果不符，或准备降低标准、说做不到、请用户付费或补充信息时使用。先判断问题，技术问题先查记忆，缺少适用方法时按需搜索。新方案经用户确认后使用，验收满意后记录。
 - [`muse-skill-manager`](skills/muse-skill-manager/) — Muse 技能管理中心。用户说装了太多 Skill 记不清、想盘点已安装技能、做技能管理面板、查哪些技能吃灰/重复/冲突、清理闲置技能时使用。只读扫描系统与自定义技能目录，分类盘点、健康体检（绿黄橙红四色）、生成可视化管理空间；使用数据查不到就标未知绝不编造，清理必须经用户确认、先归档可恢复、绝不擅自删除。
 - [`muse-video-prompt-skill`](skills/muse-video-prompt-skill/) — Prompt engineering workflow skill for Muse built-in video generation (Muse Video): six-part prompt templates → generation → multi-segment stitching → frame veri
+- [`muse-video-tools-lesbella`](skills/muse-video-tools-lesbella/) — 35 tool video Muse pihak ketiga lesbella: kunci wajah/prompt, bedah viral, batch, produksi, API. Bukan resmi Muse, login hanya akun cadangan, coba satu-satu.
 - [`muse-xkit`](skills/muse-xkit/) — Read X (Twitter) without an API key or account cookies — read posts, read comments, scrape account timelines, search X in five languages, track X trends and key
 - [`network-appliance-offensive`](skills/network-appliance-offensive/) — Offensive testing of perimeter network appliances and VPN crypto — IKE/IPsec (aggressive-mode, transform/DH enum, NAT-T), Check Point SIC/OPSEC, safe firmware/p
 - [`offensive-osint`](skills/offensive-osint/) — Operational arsenal for authorized external red-team and bug-bounty recon. Concrete probes, wordlists, regexes, dorks, curl one-liners for: subdomain enum, Grap
